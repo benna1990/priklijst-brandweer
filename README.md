@@ -9,6 +9,7 @@ Een lichtgewicht, installeerbare webapp (PWA) voor het bijhouden van het kookroo
 - **Dienst-tab** — selecteer wie er in dienst is, de app bepaalt wie aan de beurt is om te koken
 - **Ranglijst** — overzicht van alle collega's gesorteerd op beurtteller; toont gemiddelde maaltijdscore per kok als die feature aan staat
 - **Historie** — overzicht van alle verwerkte diensten, bewerkbaar; beoordeel maaltijden met een cijfer 0–10
+- **Afloslijst** — aparte lijst voor wie een andere kazerne aflost: vul in wie, naar welke kazerne en wanneer; de app toont wie als volgende aan de beurt is
 - **Wijzigingslog** — automatisch bijgehouden log van alle aanpassingen, zichtbaar via de LOG-knop in de History-footer
 - **Beveiliging** — PIN-beveiliging voor bewerken en verwijderen
 - **Sync** — alle data staat in Supabase, altijd actueel op alle apparaten
@@ -179,6 +180,30 @@ Score wissen doe je via de "Score wissen"-knop onderaan de picker.
 | **Diensten** | Totaal aantal diensten aanwezig geweest |
 
 De volgorde wordt bepaald door: beurtteller → minst gekookt → meeste diensten → langst geleden gekookt → loting.
+
+---
+
+## Afloslijst
+
+Een tweede lijst naast de priklijst, in de tab **Afloslijst**: wie lost een andere kazerne af, en wie is als volgende aan de beurt.
+
+1. Tik op **+ Aflossing**
+2. Kies wie er gaat (de persoon die aan de beurt is staat al voorgekozen), vul de kazerne in en kies de datum
+3. De volgorde schuift vanzelf door
+
+**Wie aan de beurt is:** wie het langst geleden is afgelost. Wie nog nooit is gegaan staat vooraan. Een aflossing die je vooruit plant telt al mee, zodat dezelfde persoon niet nog een keer wordt voorgesteld. Kan de eerstvolgende niet, kies dan iemand anders: de eerste blijft gewoon bovenaan staan.
+
+De datum mag in het verleden liggen, dus je kunt de lijst achteraf vullen met oude aflossingen. Eerder gebruikte kazernes verschijnen als knopjes, zodat je ze niet opnieuw hoeft te typen.
+
+| Handeling | PIN nodig? |
+|---|---|
+| Aflossing invoeren of aanpassen | nee |
+| Aflossing verwijderen | ja |
+| Aanpassen wie er meedoet (**Wie doet mee?**) | ja |
+
+Wie nooit andere kazernes aflost haal je van de lijst via **Wie doet mee?**. Anders blijft die persoon voor altijd bovenaan staan.
+
+**Opslag:** de afloslijst heeft een eigen rij in dezelfde Supabase-tabel (`id = 'aflos'`). Die wordt bij het eerste gebruik vanzelf aangemaakt; je hoeft niets aan je database te wijzigen. Aflossingen worden samengevoegd in plaats van overschreven, en verwijderen werkt met een grafsteen. Een toestel dat een tijd niet is bijgewerkt kan dus geen aflossing terugzetten die een ander heeft verwijderd. Lukt synchroniseren niet, dan staat er een melding in de tab en blijft je invoer op dit toestel bewaard tot het wel lukt.
 
 ---
 

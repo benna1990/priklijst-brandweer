@@ -187,8 +187,27 @@
   .pick-row.sel .dot { background:var(--red); border-color:var(--red); }
   .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--ink); color: #fff; padding: 12px 20px; border-radius: 8px; font-size: 14px; opacity: 0; pointer-events: none; transition: all 0.3s; z-index: 200; }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  /* AFLOSLIJST */
+  .cooknow.aflos-now::before { content: "🚒"; }
+  tbody tr.next-aflos { background: #fdeaea !important; }
+  tbody tr.next-aflos td.name-col::before { content: "🚒 "; }
+  .aflos-sub { font-weight:400; font-size:12px; color:var(--muted); margin-top:2px; line-height:1.35; }
+  .field select { width:100%; padding:10px 12px; font-size:15px; border:2px solid var(--paper-line); border-radius:6px; font-family:'Barlow'; background:#fff; }
+  .field select:focus { outline:none; border-color:var(--steel); }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  .chip { font-family:'Oswald',sans-serif; font-size:12px; letter-spacing:0.5px; padding:6px 11px; border-radius:16px; border:1.5px solid var(--paper-line); background:#fff; color:var(--muted); cursor:pointer; }
+  .chip.on { border-color:var(--red); color:var(--red); background:#fdeaea; }
+  .aflos-sync { display:none; margin:12px 16px 0; padding:9px 12px; border-radius:6px; background:#fdf5e0; border:1px solid #f0d98a; color:#8a6c00; font-size:13px; line-height:1.4; }
+  .aflos-sync.show { display:flex; gap:10px; align-items:center; justify-content:space-between; }
+  .aflos-sync.fout { background:#fdeaea; border-color:#f5baba; color:var(--red); }
+  .aflos-kop { padding:16px 18px 6px; font-family:'Oswald',sans-serif; text-transform:uppercase; letter-spacing:1px; font-size:16px; }
+  .aflos-uitleg { padding:14px 18px 18px; font-size:13px; color:var(--muted); line-height:1.5; border-top:1px solid var(--paper-line); }
+  .log-badge.aflos_toegevoegd { background:#eef6f1; color:var(--green); border:1px solid #b9dfc8; }
+  .log-badge.aflos_bewerkt    { background:#fdf5e0; color:#8a6c00; border:1px solid #f0d98a; }
+  .log-badge.aflos_verwijderd { background:#fdeaea; color:var(--red); border:1px solid #f0b8b8; }
   @media (max-width: 640px) {
     .hide-mobile { display: none; }
+    .tab { padding: 13px 2px; font-size: 13px; letter-spacing: 0.3px; }
     .cooknow .name { font-size: 28px; }
     header h1 { font-size: 22px; }
     tbody td { padding: 8px 5px; font-size: 14px; }
@@ -225,6 +244,7 @@
     <button class="tab active" id="tabDienst" onclick="setMode(&#39;dienst&#39;)">Dienst</button>
     <button class="tab" id="tabRang" onclick="setMode(&#39;rang&#39;)">Ranglijst</button>
     <button class="tab" id="tabHist" onclick="setMode(&#39;hist&#39;)">Historie</button>
+    <button class="tab" id="tabAflos" onclick="setMode(&#39;aflos&#39;)">Afloslijst</button>
   </div>
   <div class="panel" id="panelDienst">
     <div class="dienst-head">
@@ -258,12 +278,37 @@
     <div id="histList"></div>
     <div id="histEmpty" class="empty-state"><div class="big">📜</div>Nog geen verwerkte diensten.</div>
   </div>
+  <div class="panel hidden" id="panelAflos">
+    <div id="aflosNow" class="cooknow aflos-now"></div>
+    <div id="aflosSync" class="aflos-sync"></div>
+    <table id="aflosTabel">
+      <thead>
+        <tr>
+          <th class="rank">#</th>
+          <th class="name-col">Naam</th>
+          <th title="Hoe vaak afgelost">Keer</th>
+        </tr>
+      </thead>
+      <tbody id="aflosBody"></tbody>
+    </table>
+    <div class="aflos-kop">Aflossingen</div>
+    <div id="aflosList"></div>
+    <div id="aflosMeer" style="padding:10px 16px 0"></div>
+    <div id="aflosEmpty" class="empty-state" style="display:none;padding:26px 20px"><div class="big">📍</div>Nog geen aflossingen ingevoerd.<br><span style="font-size:13px">Ook een aflossing uit het verleden kun je achteraf invoeren.</span></div>
+    <div class="aflos-uitleg">
+      Wie het <b>langst geleden</b> is afgelost, is het eerst aan de beurt. Wie nog nooit is gegaan staat vooraan.
+      Een aflossing die je vooruit plant telt al mee, dus dezelfde persoon wordt niet nog een keer voorgesteld.
+      Kan de eerstvolgende niet, kies dan iemand anders: de eerste blijft gewoon bovenaan staan.
+      <div style="margin-top:12px"><button class="btn ghost" id="aflosDeelnameBtn" onclick="openAflosDeelname()">Wie doet mee?</button></div>
+    </div>
+  </div>
   <div class="toolbar">
     <span class="counthint" id="counthint" style="display:none"></span>
     <span class="toolbar-live" id="toolbarLive">0 geselecteerd</span>
     <div class="spacer"></div>
     <button class="btn ghost" id="toolbarWis" onclick="clearPresent()">Wis</button>
     <button class="btn gold" id="toolbarBepaal" onclick="startConfirm()">Bepaal kok →</button>
+    <button class="btn gold" id="toolbarAflos" onclick="openAflosForm()" style="display:none">+ Aflossing</button>
     <button id="logToggleBtn" class="btn ghost" onclick="toggleLog()" style="display:none;font-family:'Oswald';letter-spacing:1.5px;font-size:13px">LOG</button>
     <button class="gear-btn" onclick="openManage()" title="Lijst beheren" aria-label="Lijst beheren">⚙</button>
   </div>
@@ -469,6 +514,10 @@
             <div><b>Diensten</b> — hoe vaak je totaal aanwezig bent geweest. Ook tiebreaker: wie de meeste diensten heeft gedraaid gaat voor bij gelijke stand.</div>
           </div>
         </div>
+        <div style="background:#faf9f5;border-radius:8px;padding:12px 14px;border:1px solid var(--paper-line)">
+          <div style="font-family:'Oswald';text-transform:uppercase;font-size:12px;letter-spacing:1px;color:var(--muted);margin-bottom:8px">Afloslijst</div>
+          <div style="font-size:14px">Een aparte lijst voor wie een andere kazerne aflost. Tik op <b>+ Aflossing</b> en vul in wie er gaat, naar welke kazerne en wanneer. Wie het <b>langst geleden</b> is afgelost, is als volgende aan de beurt; wie nog nooit is gegaan staat vooraan. Kan de eerstvolgende niet, kies dan iemand anders: die eerste blijft gewoon bovenaan staan.</div>
+        </div>
         <div id="beoordelingHelpSection" style="display:none;background:#faf9f5;border-radius:8px;padding:12px 14px;border:1px solid var(--paper-line)">
           <div style="font-family:'Oswald';text-transform:uppercase;font-size:12px;letter-spacing:1px;color:var(--muted);margin-bottom:8px">Maaltijdbeoordeling</div>
           <div style="font-size:14px">Tik op <b>☆</b> bij een history-entry om de maaltijd een cijfer te geven (0–10). De score verschijnt als gekleurde badge in de Historie en als gemiddelde in de Ranglijst.</div>
@@ -509,6 +558,38 @@
     <div class="modal-foot">
       <button class="btn primary" onclick="closePersonDetail()">Sluiten</button>
     </div>
+  </div>
+</div>
+<!-- AFLOSSING INVOEREN / BEWERKEN -->
+<div class="overlay" id="aflosOverlay">
+  <div class="modal" style="max-width:420px">
+    <div class="modal-head"><span id="aflosFormTitel">Aflossing invoeren</span> <button class="x" onclick="closeAflosForm()">×</button></div>
+    <div class="modal-body">
+      <div class="field"><label for="aflosPersoon">Wie lost af?</label><select id="aflosPersoon"></select></div>
+      <div class="field">
+        <label for="aflosKazerne">Naar welke kazerne</label>
+        <input id="aflosKazerne" type="text" maxlength="40" placeholder="Bijv. Kazerne Noord" autocomplete="off" autocapitalize="words" oninput="aflosVulSuggesties()">
+        <div class="chips" id="aflosChips"></div>
+      </div>
+      <div class="field">
+        <label for="aflosDatum">Wanneer</label>
+        <input id="aflosDatum" type="date" onchange="aflosDatumHint()" oninput="aflosDatumHint()">
+        <div class="chips">
+          <button type="button" class="chip" onclick="aflosZetDatum(0)">Vandaag</button>
+          <button type="button" class="chip" onclick="aflosZetDatum(1)">Morgen</button>
+        </div>
+        <div id="aflosGeplandHint" style="display:none;margin-top:10px;padding:8px 12px;background:#fdf5e0;border:1px solid #f0d98a;border-radius:6px;color:#8a6c00;font-size:13px;line-height:1.4">Gepland: dit telt al mee in de volgorde.</div>
+      </div>
+    </div>
+    <div class="modal-foot" id="aflosFoot"></div>
+  </div>
+</div>
+<!-- AFLOSLIJST: WIE DOET MEE -->
+<div class="overlay" id="aflosDeelnameOverlay">
+  <div class="modal" style="max-width:420px">
+    <div class="modal-head">Wie doet mee? <button class="x" onclick="closeAflosDeelname()">×</button></div>
+    <div class="modal-body" id="aflosDeelnameBody"></div>
+    <div class="modal-foot"><button class="btn primary" onclick="closeAflosDeelname()">Klaar</button></div>
   </div>
 </div>
 <div class="toast" id="toast"></div>
@@ -608,7 +689,7 @@ function eligibleCooks() {
 }
 function setMode(m) {
   mode = m;
-  ['Dienst','Rang','Hist'].forEach(x => {
+  ['Dienst','Rang','Hist','Aflos'].forEach(x => {
     document.getElementById('tab'+x).classList.toggle('active', m===x.toLowerCase());
     document.getElementById('panel'+x).classList.toggle('hidden', m!==x.toLowerCase());
   });
@@ -617,6 +698,7 @@ function setMode(m) {
   document.getElementById('toolbarLive').style.display = isDienst ? '' : 'none';
   document.getElementById('toolbarWis').style.display = isDienst ? '' : 'none';
   document.getElementById('toolbarBepaal').style.display = isDienst ? '' : 'none';
+  document.getElementById('toolbarAflos').style.display = m === 'aflos' ? '' : 'none';
   document.getElementById('logToggleBtn').style.display = isHist ? '' : 'none';
   document.getElementById('counthint').style.display = isDienst ? 'none' : '';
   // Log popup sluiten als je van history weg navigeert
@@ -627,9 +709,11 @@ function defaultCooks(p) { return !p.bevelvoerder; }
 function render() {
   if (mode === 'dienst') renderDienst();
   else if (mode === 'rang') renderRang();
+  else if (mode === 'aflos') renderAflos();
   else renderHist();
   document.getElementById('counthint').textContent =
-    people.length + ' personen · ' + people.filter(p=>p.bevelvoerder).length + ' bevelvoerder(s)';
+    mode === 'aflos' ? aflosKandidaten(localDateStr()).length + ' op de afloslijst'
+    : people.length + ' personen · ' + people.filter(p=>p.bevelvoerder).length + ' bevelvoerder(s)';
   save();
 }
 function updateToolbarLive() {
@@ -782,6 +866,9 @@ function renderLog() {
     backup_hersteld:        'Backup hersteld',
     instellingen_gewijzigd: 'Instellingen',
     sync_waarschuwing:      '⚠️ Sync waarschuwing',
+    aflos_toegevoegd:       'Aflossing toegevoegd',
+    aflos_bewerkt:          'Aflossing bewerkt',
+    aflos_verwijderd:       'Aflossing verwijderd',
   };
   list.innerHTML = auditLog.map(e => {
     const d = new Date(e.ts);
@@ -1461,12 +1548,331 @@ document.getElementById('pinInput').addEventListener('keydown',e=>{if(e.key==='E
 ['statsEditCounter','statsEditCooked','statsEditDiensten'].forEach(id=>{
   document.getElementById(id).addEventListener('keydown',e=>{if(e.key==='Enter')saveStatsEdit();});
 });
-['confirmOverlay','addOverlay','manageOverlay','statsEditOverlay','personOverlay','editDienstOverlay','logOverlay','scoreOverlay'].forEach(id=>{
+['confirmOverlay','addOverlay','manageOverlay','statsEditOverlay','personOverlay','editDienstOverlay','logOverlay','scoreOverlay','aflosOverlay','aflosDeelnameOverlay'].forEach(id=>{
   const o=document.getElementById(id);
   o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('show');});
 });
 document.getElementById('pinOverlay').addEventListener('click',e=>{if(e.target===document.getElementById('pinOverlay'))closePinOverlay();});
 document.getElementById('helpOverlay').addEventListener('click',e=>{if(e.target===document.getElementById('helpOverlay'))closeHelp();});
+// ================================================================
+// AFLOSLIJST — wie lost een andere kazerne af, en wie is aan de beurt
+//
+// Eigen opslag, los van de priklijst: localStorage + Supabase-rij id='aflos'.
+// Elke aflossing is een los item met een eigen id. Items worden SAMENGEVOEGD,
+// nooit vervangen, en verwijderen is een grafsteen (deleted:true). Een verouderd
+// toestel kan daardoor niets terugdraaien wat een ander toestel deed, en een
+// wijziging die nog niet is verstuurd blijft staan tot hij wél is aangekomen.
+// De volgorde wordt altijd afgeleid uit de items; er wordt niets bijgehouden.
+//
+// Itemvormen:
+//   aflossing: {id, kind:'aflos', personId, naam, kazerne, date:'YYYY-MM-DD', createdAt, updatedAt, deleted}
+//   deelname:  {id:'d_'+personId, kind:'deelname', personId, doetMee:bool, updatedAt}
+// ================================================================
+const AFLOS_KEY = 'priklijst_aflos_v1';
+const AFLOS_ROW = 'aflos';
+const AFLOS_ZICHTBAAR = 8;
+let aflosItems = aflosLoadLocal();
+let aflosToonAlles = false;
+let _aflosEditId = null;
+let _aflosSyncing = false, _aflosSyncAgain = false, _aflosSyncTimer = null, _aflosSyncFout = null;
+
+function aflosLoadLocal() {
+  try { const d = JSON.parse(localStorage.getItem(AFLOS_KEY) || '[]'); return Array.isArray(d) ? d : []; } catch(e) { return []; }
+}
+function aflosSaveLocal() {
+  try { localStorage.setItem(AFLOS_KEY, JSON.stringify(aflosItems)); } catch(e) {}
+}
+function aflosId(prefix) { return prefix + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+function aflosNormKazerne(s) { return String(s || '').replace(/\s+/g, ' ').trim(); }
+function aflosLive() { return aflosItems.filter(x => x.kind === 'aflos' && !x.deleted); }
+function aflosDoetMee(personId) {
+  const d = aflosItems.find(x => x.id === 'd_' + personId);
+  return !d || d.doetMee !== false;
+}
+function aflosNaam(a) {
+  const p = people.find(x => x.id === a.personId);
+  return p ? p.name : (a.naam || 'Onbekend');
+}
+function aflosDatumLang(date) {
+  return new Date(date + 'T12:00:00').toLocaleDateString('nl-NL', {weekday:'short', day:'numeric', month:'short', year:'numeric'});
+}
+function aflosKort(date, vandaag) {
+  const zelfdeJaar = date.slice(0, 4) === vandaag.slice(0, 4);
+  return new Date(date + 'T12:00:00').toLocaleDateString('nl-NL', zelfdeJaar ? {day:'numeric', month:'short'} : {day:'numeric', month:'short', year:'numeric'});
+}
+function aflosLaatst(s, vandaag) {
+  return s.laatst ? 'Laatst ' + aflosKort(s.laatst.date, vandaag) + ' · ' + s.laatst.kazerne : 'Nog nooit afgelost';
+}
+function aflosNieuwsteEerst(a, b) {
+  if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+  return (b.createdAt || 0) - (a.createdAt || 0);
+}
+
+// Per persoon: aantal aflossingen dat al is geweest, de laatste, de eerstvolgende geplande.
+// 'sorteerDatum' is de laatste datum van wat dan ook, ook gepland: een ingeplande aflossing
+// telt al mee, anders wordt dezelfde persoon morgen opnieuw voorgesteld.
+function aflosStats(vandaag) {
+  const out = new Map();
+  const oudsteEerst = aflosLive().sort((a, b) => aflosNieuwsteEerst(b, a));
+  for (const a of oudsteEerst) {
+    const s = out.get(a.personId) || {aantal: 0, laatst: null, gepland: null, sorteerDatum: null};
+    if (a.date <= vandaag) { s.aantal++; s.laatst = {date: a.date, kazerne: a.kazerne}; }
+    else if (!s.gepland) s.gepland = {date: a.date, kazerne: a.kazerne};
+    s.sorteerDatum = a.date;
+    out.set(a.personId, s);
+  }
+  return out;
+}
+// Volgorde: wie het langst geleden is gegaan (of nog nooit) → minst vaak → alfabetisch.
+function aflosKandidaten(vandaag) {
+  const st = aflosStats(vandaag);
+  const leeg = () => ({aantal: 0, laatst: null, gepland: null, sorteerDatum: null});
+  return people.filter(p => aflosDoetMee(p.id)).map(p => ({p, s: st.get(p.id) || leeg()})).sort((x, y) => {
+    const dx = x.s.sorteerDatum, dy = y.s.sorteerDatum;
+    if (dx !== dy) { if (dx == null) return -1; if (dy == null) return 1; return dx < dy ? -1 : 1; }
+    if (x.s.aantal !== y.s.aantal) return x.s.aantal - y.s.aantal;
+    return x.p.name.localeCompare(y.p.name, 'nl', {sensitivity: 'base'});
+  });
+}
+function aflosSuggesties() {
+  const gezien = new Set(), uit = [];
+  for (const a of aflosLive().sort(aflosNieuwsteEerst)) {
+    const k = aflosNormKazerne(a.kazerne), sleutel = k.toLocaleLowerCase('nl');
+    if (!k || gezien.has(sleutel)) continue;
+    gezien.add(sleutel); uit.push(k);
+    if (uit.length >= 8) break;
+  }
+  return uit;
+}
+
+function renderAflos() {
+  const vandaag = localDateStr();
+  const kand = aflosKandidaten(vandaag);
+  const next = kand[0] || null;
+  const cn = document.getElementById('aflosNow');
+  if (!next) {
+    cn.className = 'cooknow aflos-now empty';
+    cn.innerHTML = '<div class="label">Aan de beurt</div><div class="name">—</div><div class="meta">'
+      + (people.length ? 'Niemand staat op de afloslijst. Zet mensen aan via “Wie doet mee?”.' : 'Voeg eerst personen toe.') + '</div>';
+  } else {
+    cn.className = 'cooknow aflos-now';
+    cn.innerHTML = `<div class="label">Volgende om af te lossen</div>
+      <div class="name">${esc(next.p.name)}</div>
+      <div class="meta">${esc(aflosLaatst(next.s, vandaag))}${next.s.gepland ? ' · staat gepland: ' + esc(aflosKort(next.s.gepland.date, vandaag)) + ' bij ' + esc(next.s.gepland.kazerne) : ''}</div>`;
+  }
+  document.getElementById('aflosTabel').style.display = kand.length ? '' : 'none';
+  document.getElementById('aflosBody').innerHTML = kand.map((x, i) => `
+    <tr class="${i === 0 ? 'next-aflos' : ''}">
+      <td class="rank">${i + 1}</td>
+      <td class="name-col nm-link" onclick="openAflosForm('${x.p.id}')">${esc(x.p.name)}${x.p.bevelvoerder ? '<span class="role-pill">BV</span>' : ''}
+        <div class="aflos-sub">${esc(aflosLaatst(x.s, vandaag))}${x.s.gepland ? ' · <b>gepland ' + esc(aflosKort(x.s.gepland.date, vandaag)) + '</b>' : ''}</div></td>
+      <td><span class="counter" style="color:var(--ink)">${x.s.aantal}</span></td>
+    </tr>`).join('');
+
+  const lijst = aflosLive().sort(aflosNieuwsteEerst);
+  const zicht = aflosToonAlles ? lijst : lijst.slice(0, AFLOS_ZICHTBAAR);
+  document.getElementById('aflosEmpty').style.display = lijst.length ? 'none' : 'block';
+  document.getElementById('aflosList').innerHTML = zicht.map(a => `
+    <div class="hist-item">
+      <div class="top">
+        <div class="top-left"><span class="kok-alt">${esc(aflosNaam(a))}</span><span class="date">${esc(aflosDatumLang(a.date))}</span></div>
+        <div class="top-btns">
+          <button class="btn ghost hist-undo" onclick="openAflosForm(null,'${a.id}')" title="Bewerken" style="padding:5px 8px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg></button>
+          <button class="btn ghost hist-undo" onclick="deleteAflos('${a.id}')" title="Verwijderen" style="font-size:14px;padding:5px 9px">🗑</button>
+        </div>
+      </div>
+      <div class="det">📍 ${esc(a.kazerne)}${a.date > vandaag ? ' <span class="score-badge s-mid">gepland</span>' : ''}</div>
+    </div>`).join('');
+  document.getElementById('aflosMeer').innerHTML = lijst.length > AFLOS_ZICHTBAAR
+    ? `<button class="btn ghost" style="width:100%" onclick="aflosToonAlles=!aflosToonAlles;renderAflos()">${aflosToonAlles ? 'Toon minder' : 'Toon alle (' + lijst.length + ')'}</button>` : '';
+  document.getElementById('aflosDeelnameBtn').textContent = `Wie doet mee? (${kand.length} van ${people.length})`;
+  aflosToonStatus();
+}
+
+// ---- formulier ----
+function openAflosForm(personId, editId) {
+  if (!people.length) { toast('Voeg eerst personen toe'); return; }
+  const vandaag = localDateStr();
+  const bestaand = editId ? aflosItems.find(x => x.id === editId && x.kind === 'aflos' && !x.deleted) : null;
+  if (editId && !bestaand) { toast('Deze aflossing bestaat niet meer'); return; }
+  _aflosEditId = bestaand ? bestaand.id : null;
+  const kand = aflosKandidaten(vandaag);
+  const gekozen = bestaand ? bestaand.personId : (personId || (kand[0] && kand[0].p.id) || '');
+  const opties = kand.map((x, i) => ({id: x.p.id, tekst: x.p.name + (i === 0 ? ' — aan de beurt' : '')}));
+  // Bij bewerken blijft de oorspronkelijke persoon kiesbaar, ook als die inmiddels niet meer meedoet.
+  if (gekozen && !opties.some(o => o.id === gekozen)) {
+    const p = people.find(x => x.id === gekozen);
+    opties.push({id: gekozen, tekst: p ? p.name + ' — niet op de lijst' : (bestaand ? bestaand.naam : 'Onbekend')});
+  }
+  document.getElementById('aflosPersoon').innerHTML = opties.map(o =>
+    `<option value="${esc(o.id)}"${o.id === gekozen ? ' selected' : ''}>${esc(o.tekst)}</option>`).join('');
+  document.getElementById('aflosKazerne').value = bestaand ? bestaand.kazerne : '';
+  document.getElementById('aflosDatum').value = bestaand ? bestaand.date : vandaag;
+  document.getElementById('aflosFormTitel').textContent = bestaand ? 'Aflossing aanpassen' : 'Aflossing invoeren';
+  document.getElementById('aflosFoot').innerHTML = bestaand
+    ? '<button class="btn danger" onclick="aflosVerwijderUitForm()">Verwijderen</button><button class="btn" onclick="closeAflosForm()">Annuleren</button><button class="btn primary" onclick="saveAflos()">Opslaan</button>'
+    : '<button class="btn" onclick="closeAflosForm()">Annuleren</button><button class="btn primary" onclick="saveAflos()">Opslaan</button>';
+  aflosVulSuggesties();
+  aflosDatumHint();
+  document.getElementById('aflosOverlay').classList.add('show');
+}
+function closeAflosForm() { document.getElementById('aflosOverlay').classList.remove('show'); }
+function aflosVulSuggesties() {
+  const huidig = aflosNormKazerne(document.getElementById('aflosKazerne').value).toLocaleLowerCase('nl');
+  document.getElementById('aflosChips').innerHTML = aflosSuggesties().map(k =>
+    `<button type="button" class="chip${k.toLocaleLowerCase('nl') === huidig ? ' on' : ''}" data-k="${esc(k)}" onclick="aflosKiesKazerne(this)">${esc(k)}</button>`).join('');
+}
+function aflosKiesKazerne(el) { document.getElementById('aflosKazerne').value = el.dataset.k; aflosVulSuggesties(); }
+function aflosDatumHint() {
+  const d = document.getElementById('aflosDatum').value;
+  document.getElementById('aflosGeplandHint').style.display = d && d > localDateStr() ? 'block' : 'none';
+}
+function aflosZetDatum(dagen) {
+  const d = new Date(); d.setDate(d.getDate() + dagen);
+  document.getElementById('aflosDatum').value = localDateStr(d);
+  aflosDatumHint();
+}
+function saveAflos() {
+  const personId = document.getElementById('aflosPersoon').value;
+  const kazerne = aflosNormKazerne(document.getElementById('aflosKazerne').value);
+  const date = document.getElementById('aflosDatum').value;
+  if (!personId) { toast('Kies wie er aflost'); return; }
+  if (kazerne.length < 2) { toast('Vul de kazerne in'); return; }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { toast('Kies een datum'); return; }
+  const p = people.find(x => x.id === personId);
+  const oud = _aflosEditId ? aflosItems.find(x => x.id === _aflosEditId) : null;
+  const naam = p ? p.name : (oud ? oud.naam : 'Onbekend');
+  // Dezelfde persoon twee keer op dezelfde dag is vrijwel altijd een dubbele invoer.
+  const dubbel = aflosLive().find(a => a.personId === personId && a.date === date && a.id !== _aflosEditId);
+  if (dubbel && !confirm(`${naam} staat op ${aflosDatumLang(date)} al bij ${dubbel.kazerne}.\nToch nog een aflossing toevoegen?`)) return;
+  const nu = Date.now();
+  if (oud) {
+    Object.assign(oud, {personId, naam, kazerne, date, updatedAt: nu});
+    addAuditEntry('aflos_bewerkt', `${naam} bij ${kazerne} op ${date} aangepast`);
+  } else {
+    aflosItems.push({id: aflosId('a'), kind: 'aflos', personId, naam, kazerne, date, createdAt: nu, updatedAt: nu, deleted: false});
+    addAuditEntry('aflos_toegevoegd', `${naam} lost af bij ${kazerne} op ${date}`);
+  }
+  aflosSaveLocal();
+  closeAflosForm();
+  renderAflos();
+  toast('Aflossing opgeslagen');
+  aflosSyncSoon();
+}
+function aflosVerwijderUitForm() { const id = _aflosEditId; closeAflosForm(); deleteAflos(id); }
+function deleteAflos(id) {
+  requirePin(() => {
+    const it = aflosItems.find(x => x.id === id && x.kind === 'aflos' && !x.deleted);
+    if (!it) return;
+    const naam = aflosNaam(it);
+    if (!confirm(`Aflossing van ${naam} bij ${it.kazerne} op ${aflosDatumLang(it.date)} verwijderen?\nDe volgorde wordt opnieuw berekend.`)) return;
+    it.deleted = true; it.updatedAt = Date.now();
+    addAuditEntry('aflos_verwijderd', `${naam} bij ${it.kazerne} op ${it.date} verwijderd`);
+    aflosSaveLocal(); renderAflos(); toast('Aflossing verwijderd'); aflosSyncSoon();
+  });
+}
+
+// ---- wie doet mee ----
+function openAflosDeelname() {
+  requirePin(() => { aflosRenderDeelname(); document.getElementById('aflosDeelnameOverlay').classList.add('show'); });
+}
+function closeAflosDeelname() { document.getElementById('aflosDeelnameOverlay').classList.remove('show'); }
+function aflosRenderDeelname() {
+  document.getElementById('aflosDeelnameBody').innerHTML =
+    '<div style="font-size:13px;color:var(--muted);margin-bottom:10px;line-height:1.45">Zet uit wie nooit andere kazernes aflost. Anders blijft die persoon voor altijd bovenaan de lijst staan.</div>'
+    + sortAlpha(people).map(p => `<div class="setting-row"><label for="ad_${p.id}">${esc(p.name)}${p.bevelvoerder ? '<span class="role-pill">BV</span>' : ''}</label><label class="toggle-switch"><input type="checkbox" id="ad_${p.id}"${aflosDoetMee(p.id) ? ' checked' : ''} onchange="aflosZetDeelname('${p.id}', this.checked)"><span class="toggle-track"></span></label></div>`).join('');
+}
+function aflosZetDeelname(personId, aan) {
+  const nu = Date.now(), id = 'd_' + personId;
+  const d = aflosItems.find(x => x.id === id);
+  if (d) { d.doetMee = aan; d.updatedAt = nu; } else aflosItems.push({id, kind: 'deelname', personId, doetMee: aan, updatedAt: nu});
+  const p = people.find(x => x.id === personId);
+  addAuditEntry('instellingen_gewijzigd', `Afloslijst: ${p ? p.name : personId} ${aan ? 'doet mee' : 'doet niet meer mee'}`);
+  aflosSaveLocal(); renderAflos(); aflosSyncSoon();
+}
+
+// ---- synchronisatie ----
+// Samenvoegen per id: het item met de nieuwste updatedAt wint; bij gelijke stand wint de grafsteen.
+// Dit is idempotent en onafhankelijk van de volgorde waarin toestellen elkaar tegenkomen.
+function aflosMerge(a, b) {
+  const kaart = new Map();
+  for (const x of a.concat(b)) {
+    if (!x || !x.id) continue;
+    const cur = kaart.get(x.id);
+    const t = x.updatedAt || 0, c = cur ? (cur.updatedAt || 0) : -1;
+    if (!cur || t > c || (t === c && x.deleted && !cur.deleted)) kaart.set(x.id, x);
+  }
+  return Array.from(kaart.values());
+}
+function aflosMoetSchrijven(remote, merged) {
+  const r = new Map(remote.map(x => [x.id, (x.updatedAt || 0) + '|' + !!x.deleted]));
+  return merged.some(x => r.get(x.id) !== (x.updatedAt || 0) + '|' + !!x.deleted);
+}
+function aflosHeaders(extra) {
+  return Object.assign({'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json'}, extra || {});
+}
+function aflosSyncSoon() { clearTimeout(_aflosSyncTimer); _aflosSyncTimer = setTimeout(aflosSyncNow, 300); }
+async function aflosSyncNow() {
+  if (_aflosSyncing) { _aflosSyncAgain = true; return; }
+  _aflosSyncing = true;
+  const url = SUPABASE_URL + '/rest/v1/priklijst_state';
+  try {
+    let klaar = false;
+    // Lezen, samenvoegen, schrijven met een controle dat de rij intussen niet is veranderd.
+    // Was iemand ons voor, dan raakt de schrijfactie geen rij: opnieuw lezen en samenvoegen.
+    for (let poging = 0; poging < 4 && !klaar; poging++) {
+      const res = await fetch(`${url}?id=eq.${AFLOS_ROW}&select=history,updated_at`, {headers: aflosHeaders(), cache: 'no-store'});
+      if (!res.ok) throw new Error('lezen: HTTP ' + res.status);
+      const rij = (await res.json())[0] || null;
+      const remote = rij && Array.isArray(rij.history) ? rij.history : [];
+      const merged = aflosMerge(remote, aflosItems);
+      aflosItems = merged;               // geen await tussen samenvoegen en toewijzen
+      aflosSaveLocal();
+      if (mode === 'aflos') renderAflos();
+      if (!rij) {
+        const w = await fetch(url, {method: 'POST', headers: aflosHeaders({'Prefer': 'resolution=ignore-duplicates,return=representation'}),
+          body: JSON.stringify({id: AFLOS_ROW, people: [], history: merged, updated_at: new Date().toISOString()})});
+        if (!w.ok) throw new Error('aanmaken: HTTP ' + w.status);
+        const uit = await w.json();
+        klaar = Array.isArray(uit) && uit.length > 0;
+        continue;
+      }
+      if (!aflosMoetSchrijven(remote, merged)) { klaar = true; continue; }
+      const w = await fetch(`${url}?id=eq.${AFLOS_ROW}&updated_at=eq.${encodeURIComponent(rij.updated_at)}`, {method: 'PATCH',
+        headers: aflosHeaders({'Prefer': 'return=representation'}),
+        body: JSON.stringify({history: merged, updated_at: new Date().toISOString()})});
+      if (!w.ok) throw new Error('schrijven: HTTP ' + w.status);
+      const uit = await w.json();
+      klaar = Array.isArray(uit) && uit.length > 0;
+    }
+    if (!klaar) throw new Error('meerdere gelijktijdige wijzigingen');
+    _aflosSyncFout = null;
+  } catch (e) {
+    _aflosSyncFout = String(e && e.message || e);
+    console.warn('Afloslijst-sync mislukt:', _aflosSyncFout);
+  } finally {
+    _aflosSyncing = false;
+    aflosToonStatus();
+    if (_aflosSyncAgain) { _aflosSyncAgain = false; aflosSyncSoon(); }
+  }
+}
+function aflosToonStatus() {
+  const el = document.getElementById('aflosSync');
+  if (!el) return;
+  if (_aflosSyncFout) {
+    el.className = 'aflos-sync show fout';
+    el.innerHTML = '<span><b>Niet gesynchroniseerd.</b> Je wijzigingen staan op dit toestel en gaan vanzelf mee zodra het lukt.</span><button class="btn ghost" style="padding:5px 10px;flex:0 0 auto" onclick="aflosSyncNow()">Opnieuw</button>';
+  } else {
+    el.className = 'aflos-sync';
+    el.innerHTML = '';
+  }
+}
+function aflosInit() {
+  aflosSyncNow();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) aflosSyncNow(); });
+  window.addEventListener('online', aflosSyncNow);
+  setInterval(() => { if (!document.hidden) aflosSyncNow(); }, 60000);
+}
 // Toegangspoort — éénmalig per apparaat
 const _authed = localStorage.getItem('priklijst_toegang') === '1';
 let _cloudConfigLoaded = false;
@@ -1493,6 +1899,7 @@ function submitAccess() {
 }
 updateHeader();
 render();
+aflosInit();
 (async () => {
   const rows = await loadFromCloud();
   let changed = false;
