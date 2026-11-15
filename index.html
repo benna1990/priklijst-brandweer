@@ -286,7 +286,7 @@
         <tr>
           <th class="rank">#</th>
           <th class="name-col">Naam</th>
-          <th title="Hoe vaak afgelost">Keer</th>
+          <th title="Hoe vaak afgelost, een geplande aflossing telt al mee">Keer</th>
         </tr>
       </thead>
       <tbody id="aflosBody"></tbody>
@@ -296,7 +296,7 @@
     <div id="aflosMeer" style="padding:10px 16px 0"></div>
     <div id="aflosEmpty" class="empty-state" style="display:none;padding:26px 20px"><div class="big">📍</div>Nog geen aflossingen ingevoerd.<br><span style="font-size:13px">Ook een aflossing uit het verleden kun je achteraf invoeren.</span></div>
     <div class="aflos-uitleg">
-      Wie het <b>langst geleden</b> is afgelost, is het eerst aan de beurt. Wie nog nooit is gegaan staat vooraan.
+      Wie het <b>minst vaak</b> is afgelost, is het eerst aan de beurt (wie nog nooit is gegaan staat vooraan). Bij evenveel keer gaat wie het <b>langst geleden</b> is afgelost voor.
       Een aflossing die je vooruit plant telt al mee, dus dezelfde persoon wordt niet nog een keer voorgesteld.
       Kan de eerstvolgende niet, kies dan iemand anders: de eerste blijft gewoon bovenaan staan.
       <div style="margin-top:12px"><button class="btn ghost" id="aflosDeelnameBtn" onclick="openAflosDeelname()">Wie doet mee?</button></div>
@@ -516,7 +516,7 @@
         </div>
         <div style="background:#faf9f5;border-radius:8px;padding:12px 14px;border:1px solid var(--paper-line)">
           <div style="font-family:'Oswald';text-transform:uppercase;font-size:12px;letter-spacing:1px;color:var(--muted);margin-bottom:8px">Afloslijst</div>
-          <div style="font-size:14px">Een aparte lijst voor wie een andere kazerne aflost. Tik op <b>+ Aflossing</b> en vul in wie er gaat, naar welke kazerne en wanneer. Wie het <b>langst geleden</b> is afgelost, is als volgende aan de beurt; wie nog nooit is gegaan staat vooraan. Kan de eerstvolgende niet, kies dan iemand anders: die eerste blijft gewoon bovenaan staan.</div>
+          <div style="font-size:14px">Een aparte lijst voor wie een andere kazerne aflost. Tik op <b>+ Aflossing</b> en vul in wie er gaat, naar welke kazerne en wanneer. Wie het <b>minst vaak</b> is afgelost, is als volgende aan de beurt (wie nog nooit is gegaan staat vooraan); bij evenveel keer gaat wie het <b>langst geleden</b> is afgelost voor. Kan de eerstvolgende niet, kies dan iemand anders: die eerste blijft gewoon bovenaan staan.</div>
         </div>
         <div id="beoordelingHelpSection" style="display:none;background:#faf9f5;border-radius:8px;padding:12px 14px;border:1px solid var(--paper-line)">
           <div style="font-family:'Oswald';text-transform:uppercase;font-size:12px;letter-spacing:1px;color:var(--muted);margin-bottom:8px">Maaltijdbeoordeling</div>
@@ -1608,29 +1608,31 @@ function aflosNieuwsteEerst(a, b) {
   return (b.createdAt || 0) - (a.createdAt || 0);
 }
 
-// Per persoon: aantal aflossingen dat al is geweest, de laatste, de eerstvolgende geplande.
-// 'sorteerDatum' is de laatste datum van wat dan ook, ook gepland: een ingeplande aflossing
-// telt al mee, anders wordt dezelfde persoon morgen opnieuw voorgesteld.
+// Per persoon: aantal aflossingen, de laatste die al is geweest, de eerstvolgende geplande.
+// 'aantal' en 'sorteerDatum' tellen ook geplande aflossingen mee: een ingeplande aflossing
+// telt al, anders wordt dezelfde persoon morgen opnieuw voorgesteld.
 function aflosStats(vandaag) {
   const out = new Map();
   const oudsteEerst = aflosLive().sort((a, b) => aflosNieuwsteEerst(b, a));
   for (const a of oudsteEerst) {
     const s = out.get(a.personId) || {aantal: 0, laatst: null, gepland: null, sorteerDatum: null};
-    if (a.date <= vandaag) { s.aantal++; s.laatst = {date: a.date, kazerne: a.kazerne}; }
+    s.aantal++;
+    if (a.date <= vandaag) s.laatst = {date: a.date, kazerne: a.kazerne};
     else if (!s.gepland) s.gepland = {date: a.date, kazerne: a.kazerne};
     s.sorteerDatum = a.date;
     out.set(a.personId, s);
   }
   return out;
 }
-// Volgorde: wie het langst geleden is gegaan (of nog nooit) → minst vaak → alfabetisch.
+// Volgorde: eerst wie het minst vaak is gegaan (nog nooit = 0), bij evenveel keer wie het
+// langst geleden is gegaan, daarna alfabetisch.
 function aflosKandidaten(vandaag) {
   const st = aflosStats(vandaag);
   const leeg = () => ({aantal: 0, laatst: null, gepland: null, sorteerDatum: null});
   return people.filter(p => aflosDoetMee(p.id)).map(p => ({p, s: st.get(p.id) || leeg()})).sort((x, y) => {
+    if (x.s.aantal !== y.s.aantal) return x.s.aantal - y.s.aantal;
     const dx = x.s.sorteerDatum, dy = y.s.sorteerDatum;
     if (dx !== dy) { if (dx == null) return -1; if (dy == null) return 1; return dx < dy ? -1 : 1; }
-    if (x.s.aantal !== y.s.aantal) return x.s.aantal - y.s.aantal;
     return x.p.name.localeCompare(y.p.name, 'nl', {sensitivity: 'base'});
   });
 }

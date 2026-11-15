@@ -191,7 +191,7 @@ Een tweede lijst naast de priklijst, in de tab **Afloslijst**: wie lost een ande
 2. Kies wie er gaat (de persoon die aan de beurt is staat al voorgekozen), vul de kazerne in en kies de datum
 3. De volgorde schuift vanzelf door
 
-**Wie aan de beurt is:** wie het langst geleden is afgelost. Wie nog nooit is gegaan staat vooraan. Een aflossing die je vooruit plant telt al mee, zodat dezelfde persoon niet nog een keer wordt voorgesteld. Kan de eerstvolgende niet, kies dan iemand anders: de eerste blijft gewoon bovenaan staan.
+**Wie aan de beurt is:** wie het minst vaak is afgelost. Wie nog nooit is gegaan (0 keer) staat vooraan. Bij evenveel keer gaat wie het langst geleden is afgelost voor, en daarna volgt alfabetische volgorde. Een aflossing die je vooruit plant telt al mee, zodat dezelfde persoon niet nog een keer wordt voorgesteld. Kan de eerstvolgende niet, kies dan iemand anders: de eerste blijft gewoon bovenaan staan.
 
 De datum mag in het verleden liggen, dus je kunt de lijst achteraf vullen met oude aflossingen. Eerder gebruikte kazernes verschijnen als knopjes, zodat je ze niet opnieuw hoeft te typen.
 
