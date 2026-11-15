@@ -202,6 +202,21 @@
   .aflos-sync.fout { background:#fdeaea; border-color:#f5baba; color:var(--red); }
   .aflos-kop { padding:16px 18px 6px; font-family:'Oswald',sans-serif; text-transform:uppercase; letter-spacing:1px; font-size:16px; }
   .aflos-uitleg { padding:14px 18px 18px; font-size:13px; color:var(--muted); line-height:1.5; border-top:1px solid var(--paper-line); }
+  /* aflosser kiezen: aanwezigen aanvinken, daarna rolt de app uit wie aan de beurt is */
+  .kiezer-hint { font-size:13px; color:var(--muted); line-height:1.45; margin-bottom:10px; }
+  .kiezer-bar { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; }
+  .kiezer-tel { font-family:'Oswald',sans-serif; font-size:13px; letter-spacing:.5px; padding:4px 10px; border-radius:14px; background:var(--steel); color:#fff; white-space:nowrap; }
+  .kiezer-tel.leeg { background:var(--paper-line); color:var(--muted); }
+  .kiezer-lijst { max-height:min(360px, 46vh); overflow-y:auto; border:1px solid var(--paper-line); border-radius:8px; background:#fff; -webkit-overflow-scrolling:touch; }
+  .kiezer-row { display:flex; align-items:center; gap:10px; padding:11px 12px; cursor:pointer; border-bottom:1px solid var(--paper-line); user-select:none; -webkit-user-select:none; }
+  .kiezer-row:last-child { border-bottom:none; }
+  .kiezer-row .pn { flex:1; font-weight:600; }
+  .kiezer-row .ps { font-size:12px; color:var(--muted); white-space:nowrap; }
+  .kiezer-row .box { width:22px; height:22px; border-radius:6px; border:2px solid var(--paper-line); background:#fff; flex:0 0 auto; display:flex; align-items:center; justify-content:center; color:#fff; font-size:14px; line-height:1; }
+  .kiezer-row.aan { background:#f1f8f3; }
+  .kiezer-row.aan .box { background:var(--green); border-color:var(--green); }
+  .kiezer-row.aan .box::after { content:"✓"; }
+  .rol-rollend .big-name { color:var(--muted); }
   .log-badge.aflos_toegevoegd { background:#eef6f1; color:var(--green); border:1px solid #b9dfc8; }
   .log-badge.aflos_bewerkt    { background:#fdf5e0; color:#8a6c00; border:1px solid #f0d98a; }
   .log-badge.aflos_verwijderd { background:#fdeaea; color:var(--red); border:1px solid #f0b8b8; }
@@ -296,6 +311,7 @@
     <div id="aflosMeer" style="padding:10px 16px 0"></div>
     <div id="aflosEmpty" class="empty-state" style="display:none;padding:26px 20px"><div class="big">📍</div>Nog geen aflossingen ingevoerd.<br><span style="font-size:13px">Ook een aflossing uit het verleden kun je achteraf invoeren.</span></div>
     <div class="aflos-uitleg">
+      Moet er iemand aflossen? Tik op <b>Kies aflosser</b>, vink aan wie er beschikbaar is en laat de app uitrollen wie van hen aan de beurt is.<br><br>
       Wie het <b>minst vaak</b> is afgelost, is het eerst aan de beurt (wie nog nooit is gegaan staat vooraan). Bij evenveel keer gaat wie het <b>langst geleden</b> is afgelost voor.
       Een aflossing die je vooruit plant telt al mee, dus dezelfde persoon wordt niet nog een keer voorgesteld.
       Kan de eerstvolgende niet, kies dan iemand anders: de eerste blijft gewoon bovenaan staan.
@@ -308,7 +324,8 @@
     <div class="spacer"></div>
     <button class="btn ghost" id="toolbarWis" onclick="clearPresent()">Wis</button>
     <button class="btn gold" id="toolbarBepaal" onclick="startConfirm()">Bepaal kok →</button>
-    <button class="btn gold" id="toolbarAflos" onclick="openAflosForm()" style="display:none">+ Aflossing</button>
+    <button class="btn ghost" id="toolbarAflos" onclick="openAflosForm()" style="display:none">+ Aflossing</button>
+    <button class="btn gold" id="toolbarKiezer" onclick="openAflosKiezer()" style="display:none">Kies aflosser →</button>
     <button id="logToggleBtn" class="btn ghost" onclick="toggleLog()" style="display:none;font-family:'Oswald';letter-spacing:1.5px;font-size:13px">LOG</button>
     <button class="gear-btn" onclick="openManage()" title="Lijst beheren" aria-label="Lijst beheren">⚙</button>
   </div>
@@ -516,7 +533,7 @@
         </div>
         <div style="background:#faf9f5;border-radius:8px;padding:12px 14px;border:1px solid var(--paper-line)">
           <div style="font-family:'Oswald';text-transform:uppercase;font-size:12px;letter-spacing:1px;color:var(--muted);margin-bottom:8px">Afloslijst</div>
-          <div style="font-size:14px">Een aparte lijst voor wie een andere kazerne aflost. Tik op <b>+ Aflossing</b> en vul in wie er gaat, naar welke kazerne en wanneer. Wie het <b>minst vaak</b> is afgelost, is als volgende aan de beurt (wie nog nooit is gegaan staat vooraan); bij evenveel keer gaat wie het <b>langst geleden</b> is afgelost voor. Kan de eerstvolgende niet, kies dan iemand anders: die eerste blijft gewoon bovenaan staan.</div>
+          <div style="font-size:14px">Een aparte lijst voor wie een andere kazerne aflost. Moet er iemand af? Tik op <b>Kies aflosser</b>, vink aan wie er beschikbaar is en de app rolt uit wie aan de beurt is. Met <b>+ Aflossing</b> vul je zelf in wie er gaat, naar welke kazerne en wanneer. Wie het <b>minst vaak</b> is afgelost, is als volgende aan de beurt (wie nog nooit is gegaan staat vooraan); bij evenveel keer gaat wie het <b>langst geleden</b> is afgelost voor. Kan de eerstvolgende niet, kies dan iemand anders: die eerste blijft gewoon bovenaan staan.</div>
         </div>
         <div id="beoordelingHelpSection" style="display:none;background:#faf9f5;border-radius:8px;padding:12px 14px;border:1px solid var(--paper-line)">
           <div style="font-family:'Oswald';text-transform:uppercase;font-size:12px;letter-spacing:1px;color:var(--muted);margin-bottom:8px">Maaltijdbeoordeling</div>
@@ -582,6 +599,43 @@
       </div>
     </div>
     <div class="modal-foot" id="aflosFoot"></div>
+  </div>
+</div>
+<!-- AFLOSLIJST: AFLOSSER KIEZEN -->
+<div class="overlay" id="aflosKiezerOverlay">
+  <div class="modal" style="max-width:420px">
+    <div class="modal-head"><span id="aflosKiezerTitel">Wie kan er af?</span> <button class="x" onclick="closeAflosKiezer()">×</button></div>
+    <div id="aflosKiezerStap1">
+      <div class="modal-body" style="padding-bottom:12px">
+        <div class="kiezer-hint">Vink aan wie er beschikbaar is. De app rolt uit wie van hen aan de beurt is om af te lossen.</div>
+        <div class="kiezer-bar">
+          <span class="kiezer-tel leeg" id="aflosKiezerTel">0 geselecteerd</span>
+          <span style="display:flex;gap:6px"><button type="button" class="chip" onclick="aflosKiezerAlles(true)">Iedereen</button><button type="button" class="chip" onclick="aflosKiezerAlles(false)">Niemand</button></span>
+        </div>
+        <div class="kiezer-lijst" id="aflosKiezerLijst"></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn" onclick="closeAflosKiezer()">Annuleren</button>
+        <button class="btn gold" onclick="aflosRolUit()">Rol uit →</button>
+      </div>
+    </div>
+    <div id="aflosKiezerStap2" style="display:none">
+      <div class="modal-body">
+        <div class="confirm-kok" id="aflosRolBlok">
+          <div style="font-family:&#39;Oswald&#39;;text-transform:uppercase;font-size:12px;letter-spacing:1px;color:var(--muted)" id="aflosRolTitel">Aan de beurt</div>
+          <div class="big-name" id="aflosRolNaam">—</div>
+          <div class="sub" id="aflosRolSub"></div>
+        </div>
+        <div id="aflosRolRest">
+          <div class="pick-label">Of kies iemand anders van de geselecteerden:</div>
+          <div class="pick-list" id="aflosRolLijst"></div>
+        </div>
+      </div>
+      <div class="modal-foot" id="aflosRolFoot">
+        <button class="btn" onclick="aflosKiezerTerug()">← Terug</button>
+        <button class="btn green" onclick="aflosRolNaarForm()">Invoeren →</button>
+      </div>
+    </div>
   </div>
 </div>
 <!-- AFLOSLIJST: WIE DOET MEE -->
@@ -699,6 +753,7 @@ function setMode(m) {
   document.getElementById('toolbarWis').style.display = isDienst ? '' : 'none';
   document.getElementById('toolbarBepaal').style.display = isDienst ? '' : 'none';
   document.getElementById('toolbarAflos').style.display = m === 'aflos' ? '' : 'none';
+  document.getElementById('toolbarKiezer').style.display = m === 'aflos' ? '' : 'none';
   document.getElementById('logToggleBtn').style.display = isHist ? '' : 'none';
   document.getElementById('counthint').style.display = isDienst ? 'none' : '';
   // Log popup sluiten als je van history weg navigeert
@@ -1552,6 +1607,7 @@ document.getElementById('pinInput').addEventListener('keydown',e=>{if(e.key==='E
   const o=document.getElementById(id);
   o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('show');});
 });
+document.getElementById('aflosKiezerOverlay').addEventListener('click',e=>{if(e.target===e.currentTarget)closeAflosKiezer();});
 document.getElementById('pinOverlay').addEventListener('click',e=>{if(e.target===document.getElementById('pinOverlay'))closePinOverlay();});
 document.getElementById('helpOverlay').addEventListener('click',e=>{if(e.target===document.getElementById('helpOverlay'))closeHelp();});
 // ================================================================
@@ -1754,6 +1810,7 @@ function saveAflos() {
   } else {
     aflosItems.push({id: aflosId('a'), kind: 'aflos', personId, naam, kazerne, date, createdAt: nu, updatedAt: nu, deleted: false});
     addAuditEntry('aflos_toegevoegd', `${naam} lost af bij ${kazerne} op ${date}`);
+    aflosKiezerSet.clear();   // de beurt is geweest: volgende keer opnieuw aanvinken
   }
   aflosSaveLocal();
   closeAflosForm();
@@ -1772,6 +1829,121 @@ function deleteAflos(id) {
     addAuditEntry('aflos_verwijderd', `${naam} bij ${it.kazerne} op ${it.date} verwijderd`);
     aflosSaveLocal(); renderAflos(); toast('Aflossing verwijderd'); aflosSyncSoon();
   });
+}
+
+// ---- aflosser kiezen: aanwezigen aanvinken, de app rolt uit wie aan de beurt is ----
+let aflosKiezerSet = new Set();   // aangevinkte personen; blijft staan tot er een aflossing is opgeslagen
+let _aflosRolId = null, aflosHypeTimer = null;
+
+function aflosOmschrijving(s, vandaag) {
+  if (!s.aantal) return 'Nog nooit afgelost';
+  const delen = [s.aantal + '× afgelost'];
+  if (s.laatst) delen.push('laatst ' + aflosKort(s.laatst.date, vandaag) + ' · ' + s.laatst.kazerne);
+  if (s.gepland) delen.push('gepland ' + aflosKort(s.gepland.date, vandaag) + ' · ' + s.gepland.kazerne);
+  return delen.join(' · ');
+}
+// Van de aangevinkte personen (al op volgorde) wint de bovenste. Staan er meerdere precies gelijk
+// bovenaan (zelfde aantal, zelfde laatste datum), dan beslist loting, net als bij de priklijst.
+function aflosLoot(kand) {
+  const eerste = kand[0];
+  const gelijk = kand.filter(x => x.s.aantal === eerste.s.aantal && x.s.sorteerDatum === eerste.s.sorteerDatum);
+  return {x: gelijk[Math.floor(Math.random() * gelijk.length)], gelijk: gelijk.length};
+}
+function aflosKiezerStap(n) {
+  clearInterval(aflosHypeTimer);
+  document.getElementById('aflosKiezerStap1').style.display = n === 1 ? '' : 'none';
+  document.getElementById('aflosKiezerStap2').style.display = n === 2 ? '' : 'none';
+  document.getElementById('aflosKiezerTitel').textContent = n === 1 ? 'Wie kan er af?' : 'Wie lost af?';
+}
+function openAflosKiezer() {
+  const kand = aflosKandidaten(localDateStr());
+  if (!kand.length) { toast(people.length ? 'Niemand staat op de afloslijst' : 'Voeg eerst personen toe'); return; }
+  const ids = new Set(kand.map(x => x.p.id));
+  aflosKiezerSet = new Set([...aflosKiezerSet].filter(id => ids.has(id)));   // wie niet meer meedoet valt weg
+  aflosKiezerStap(1);
+  aflosKiezerRender();
+  document.getElementById('aflosKiezerOverlay').classList.add('show');
+}
+function closeAflosKiezer() {
+  clearInterval(aflosHypeTimer);
+  document.getElementById('aflosKiezerOverlay').classList.remove('show');
+}
+function aflosKiezerTel() {
+  const n = aflosKiezerSet.size, el = document.getElementById('aflosKiezerTel');
+  el.textContent = n + ' geselecteerd';
+  el.className = 'kiezer-tel' + (n ? '' : ' leeg');
+}
+function aflosKiezerRender() {
+  const vandaag = localDateStr();
+  document.getElementById('aflosKiezerLijst').innerHTML = aflosKandidaten(vandaag).map(x => `
+    <div class="kiezer-row${aflosKiezerSet.has(x.p.id) ? ' aan' : ''}" onclick="aflosKiezerToggle('${x.p.id}', this)">
+      <span class="box"></span>
+      <span class="pn">${esc(x.p.name)}${x.p.bevelvoerder ? '<span class="role-pill">BV</span>' : ''}</span>
+      <span class="ps">${x.s.aantal}×${x.s.laatst ? ' · ' + esc(aflosKort(x.s.laatst.date, vandaag)) : ''}</span>
+    </div>`).join('');
+  aflosKiezerTel();
+}
+function aflosKiezerToggle(id, el) {
+  if (aflosKiezerSet.has(id)) aflosKiezerSet.delete(id); else aflosKiezerSet.add(id);
+  el.classList.toggle('aan', aflosKiezerSet.has(id));
+  aflosKiezerTel();
+}
+function aflosKiezerAlles(aan) {
+  aflosKiezerSet = aan ? new Set(aflosKandidaten(localDateStr()).map(x => x.p.id)) : new Set();
+  aflosKiezerRender();
+}
+function aflosKiezerTerug() { aflosKiezerStap(1); aflosKiezerRender(); }
+function aflosRolUit() {
+  const vandaag = localDateStr();
+  const kand = aflosKandidaten(vandaag).filter(x => aflosKiezerSet.has(x.p.id));
+  if (!kand.length) { toast('Niemand aangevinkt'); return; }
+  const {x: winnaar, gelijk} = aflosLoot(kand);
+  _aflosRolId = winnaar.p.id;
+  aflosKiezerStap(2);
+  document.getElementById('aflosRolLijst').innerHTML = kand.map(x => `
+    <div class="pick-row ${x.p.id === _aflosRolId ? 'sel' : ''}" onclick="aflosRolPick('${x.p.id}', this)">
+      <span class="dot"></span>
+      <span class="pn">${esc(x.p.name)}</span>
+      <span class="ps">${x.s.aantal}× afgelost</span>
+    </div>`).join('');
+  const klaar = () => {
+    document.getElementById('aflosRolBlok').classList.remove('rol-rollend');
+    document.getElementById('aflosRolTitel').textContent = 'Aan de beurt om af te lossen';
+    document.getElementById('aflosRolNaam').textContent = winnaar.p.name;
+    document.getElementById('aflosRolSub').textContent = aflosOmschrijving(winnaar.s, vandaag)
+      + (gelijk > 1 ? ' · geloot uit ' + gelijk + ' gelijken' : '');
+    document.getElementById('aflosRolRest').style.display = '';
+    document.getElementById('aflosRolFoot').style.display = '';
+    if (window.confetti) window.confetti({particleCount: 100, spread: 70, origin: {y: 0.6}, zIndex: 2000});
+  };
+  if (config.hypeAnimatie !== false && kand.length > 1) {
+    document.getElementById('aflosRolBlok').classList.add('rol-rollend');
+    document.getElementById('aflosRolTitel').textContent = 'De computer kiest...';
+    document.getElementById('aflosRolSub').textContent = 'Bezig met uitrollen...';
+    document.getElementById('aflosRolRest').style.display = 'none';
+    document.getElementById('aflosRolFoot').style.display = 'none';
+    let ticks = 0;
+    aflosHypeTimer = setInterval(() => {
+      document.getElementById('aflosRolNaam').textContent = kand[Math.floor(Math.random() * kand.length)].p.name;
+      if (++ticks >= 20) { clearInterval(aflosHypeTimer); klaar(); }
+    }, 100);
+  } else {
+    klaar();
+  }
+}
+function aflosRolPick(id, el) {
+  _aflosRolId = id;
+  document.querySelectorAll('#aflosRolLijst .pick-row').forEach(r => r.classList.remove('sel'));
+  el.classList.add('sel');
+  const p = people.find(x => x.id === id);
+  const s = aflosStats(localDateStr()).get(id) || {aantal: 0, laatst: null, gepland: null};
+  document.getElementById('aflosRolNaam').textContent = p ? p.name : '—';
+  document.getElementById('aflosRolSub').textContent = aflosOmschrijving(s, localDateStr());
+}
+function aflosRolNaarForm() {
+  const id = _aflosRolId;
+  closeAflosKiezer();
+  openAflosForm(id);
 }
 
 // ---- wie doet mee ----

@@ -187,6 +187,16 @@ De volgorde wordt bepaald door: beurtteller → minst gekookt → meeste dienste
 
 Een tweede lijst naast de priklijst, in de tab **Afloslijst**: wie lost een andere kazerne af, en wie is als volgende aan de beurt.
 
+**Wie moet er af? Laat de app kiezen**
+
+1. Tik op **Kies aflosser →**
+2. Vink aan wie er beschikbaar is
+3. Tik op **Rol uit →**: de app rolt uit wie van de aangevinkten aan de beurt is (met dezelfde hype-animatie als bij de kookkeuze, als die aan staat). Staan er meerdere precies gelijk bovenaan, dan beslist loting
+4. Kan of wil die persoon niet, kies dan in de lijst eronder iemand anders, of ga **← Terug** en haal de persoon uit de selectie
+5. Tik op **Invoeren →**, vul de kazerne in en kies de datum
+
+**Zelf invullen (of achteraf)**
+
 1. Tik op **+ Aflossing**
 2. Kies wie er gaat (de persoon die aan de beurt is staat al voorgekozen), vul de kazerne in en kies de datum
 3. De volgorde schuift vanzelf door
