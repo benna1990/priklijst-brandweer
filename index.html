@@ -217,6 +217,7 @@
   .kiezer-row.aan .box { background:var(--green); border-color:var(--green); }
   .kiezer-row.aan .box::after { content:"✓"; }
   .rol-rollend .big-name { color:var(--muted); }
+  .pick-groep { font-family:'Oswald',sans-serif; font-size:11px; text-transform:uppercase; letter-spacing:1px; color:var(--muted); padding:8px 12px 5px; background:var(--paper); border-top:2px solid var(--paper-line); border-bottom:1px solid var(--paper-line); }
   .log-badge.aflos_toegevoegd { background:#eef6f1; color:var(--green); border:1px solid #b9dfc8; }
   .log-badge.aflos_bewerkt    { background:#fdf5e0; color:#8a6c00; border:1px solid #f0d98a; }
   .log-badge.aflos_verwijderd { background:#fdeaea; color:var(--red); border:1px solid #f0b8b8; }
@@ -627,7 +628,7 @@
           <div class="sub" id="aflosRolSub"></div>
         </div>
         <div id="aflosRolRest">
-          <div class="pick-label">Of kies iemand anders van de geselecteerden:</div>
+          <div class="pick-label">Past dit niet? Kies iemand anders, of ga terug en selecteer opnieuw:</div>
           <div class="pick-list" id="aflosRolLijst"></div>
         </div>
       </div>
@@ -1713,10 +1714,12 @@ function renderAflos() {
     cn.innerHTML = '<div class="label">Aan de beurt</div><div class="name">—</div><div class="meta">'
       + (people.length ? 'Niemand staat op de afloslijst. Zet mensen aan via “Wie doet mee?”.' : 'Voeg eerst personen toe.') + '</div>';
   } else {
+    // Staan er meer mensen precies gelijk bovenaan, dan beslist loting via "Kies aflosser".
+    const gelijkMet = kand.filter(x => x.s.aantal === next.s.aantal && x.s.sorteerDatum === next.s.sorteerDatum).length - 1;
     cn.className = 'cooknow aflos-now';
     cn.innerHTML = `<div class="label">Volgende om af te lossen</div>
       <div class="name">${esc(next.p.name)}</div>
-      <div class="meta">${esc(aflosLaatst(next.s, vandaag))}${next.s.gepland ? ' · staat gepland: ' + esc(aflosKort(next.s.gepland.date, vandaag)) + ' bij ' + esc(next.s.gepland.kazerne) : ''}</div>`;
+      <div class="meta">${esc(aflosLaatst(next.s, vandaag))}${next.s.gepland ? ' · staat gepland: ' + esc(aflosKort(next.s.gepland.date, vandaag)) + ' bij ' + esc(next.s.gepland.kazerne) : ''}${gelijkMet ? ' · gelijk met ' + gelijkMet + (gelijkMet === 1 ? ' ander' : ' anderen') : ''}</div>`;
   }
   document.getElementById('aflosTabel').style.display = kand.length ? '' : 'none';
   document.getElementById('aflosBody').innerHTML = kand.map((x, i) => `
@@ -1900,12 +1903,16 @@ function aflosRolUit() {
   const {x: winnaar, gelijk} = aflosLoot(kand);
   _aflosRolId = winnaar.p.id;
   aflosKiezerStap(2);
-  document.getElementById('aflosRolLijst').innerHTML = kand.map(x => `
+  // Handmatig een ander kiezen kan altijd: eerst de aangevinkten, daaronder de rest van de lijst.
+  const rij = x => `
     <div class="pick-row ${x.p.id === _aflosRolId ? 'sel' : ''}" onclick="aflosRolPick('${x.p.id}', this)">
       <span class="dot"></span>
-      <span class="pn">${esc(x.p.name)}</span>
+      <span class="pn">${esc(x.p.name)}${x.p.bevelvoerder ? '<span class="role-pill">BV</span>' : ''}</span>
       <span class="ps">${x.s.aantal}× afgelost</span>
-    </div>`).join('');
+    </div>`;
+  const rest = aflosKandidaten(vandaag).filter(x => !aflosKiezerSet.has(x.p.id));
+  document.getElementById('aflosRolLijst').innerHTML = kand.map(rij).join('')
+    + (rest.length ? '<div class="pick-groep">Niet aangevinkt</div>' + rest.map(rij).join('') : '');
   const klaar = () => {
     document.getElementById('aflosRolBlok').classList.remove('rol-rollend');
     document.getElementById('aflosRolTitel').textContent = 'Aan de beurt om af te lossen';
