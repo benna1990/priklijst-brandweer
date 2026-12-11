@@ -197,6 +197,20 @@
   .chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
   .chip { font-family:'Oswald',sans-serif; font-size:12px; letter-spacing:0.5px; padding:6px 11px; border-radius:16px; border:1.5px solid var(--paper-line); background:#fff; color:var(--muted); cursor:pointer; }
   .chip.on { border-color:var(--red); color:var(--red); background:#fdeaea; }
+  .sync-pil { display:inline-flex; align-items:center; gap:6px; background:none; border:0; color:#b9bcc2; font-family:'Barlow',sans-serif; font-size:12px; cursor:pointer; padding:8px 4px; min-height:36px; }
+  .sync-pil .dot { width:10px; height:10px; border-radius:50%; background:#8a8f98; box-shadow:0 0 0 2px rgba(255,255,255,.18); flex:0 0 auto; }
+  .sync-pil.ok .dot { background:#3fbf6b; }
+  .sync-pil.bezig .dot { background:var(--gold); animation:syncpuls 1s ease-in-out infinite; }
+  .sync-pil.fout { color:#ffb3b3; }
+  .sync-pil.fout .dot { background:#ff5a5a; }
+  @keyframes syncpuls { 50% { opacity:.3; } }
+  @media (prefers-reduced-motion: reduce) { .sync-pil.bezig .dot { animation:none; } }
+  @media (max-width:420px) { .sync-pil.ok .lbl, .sync-pil.bezig .lbl { display:none; } }
+  .sync-banner { display:none; margin:12px 0 0; padding:10px 12px; border-radius:8px; background:#fdeaea; border:1px solid #f5baba; color:#8f1c20; font-size:14px; line-height:1.4; }
+  .sync-banner.show { display:flex; gap:10px; align-items:center; justify-content:space-between; flex-wrap:wrap; }
+  .sync-banner.info { background:#e9f1fb; border-color:#bcd3f0; color:#1d4e89; }
+  .sync-banner .sb-knoppen { display:flex; gap:8px; flex-wrap:wrap; }
+  .sync-banner .btn { padding:6px 12px; }
   .aflos-sync { display:none; margin:12px 16px 0; padding:9px 12px; border-radius:6px; background:#fdf5e0; border:1px solid #f0d98a; color:#8a6c00; font-size:13px; line-height:1.4; }
   .aflos-sync.show { display:flex; gap:10px; align-items:center; justify-content:space-between; }
   .aflos-sync.fout { background:#fdeaea; border-color:#f5baba; color:var(--red); }
@@ -238,7 +252,10 @@
       <h1 id="headerTitle">Priklijst.</h1>
       <p style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:5px"><span class="badge">WIE KOOKT?</span><span style="color:#b9bcc2;font-size:13px;letter-spacing:0.5px">Wie het meest aanwezig is kookt!</span></p>
     </div>
-    <button onclick="openHelp()" aria-label="Uitleg" style="flex-shrink:0;background:none;border:2px solid rgba(255,255,255,0.4);color:#fff;border-radius:50%;width:36px;height:36px;font-size:18px;font-weight:700;cursor:pointer;line-height:1">?</button>
+    <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
+      <button class="sync-pil bezig" id="syncPil" onclick="syncKlik()" aria-label="Opslagstatus"><span class="dot"></span><span class="lbl">Laden…</span></button>
+      <button onclick="openHelp()" aria-label="Uitleg" style="flex-shrink:0;background:none;border:2px solid rgba(255,255,255,0.4);color:#fff;border-radius:50%;width:36px;height:36px;font-size:18px;font-weight:700;cursor:pointer;line-height:1">?</button>
+    </div>
   </div>
 </header>
 <!-- TOEGANGSPOORT — éénmalig per apparaat -->
@@ -256,6 +273,7 @@
   </div>
 </div>
 <div class="wrap">
+  <div id="syncBanner" class="sync-banner" role="status" aria-live="polite"></div>
   <div class="tabs">
     <button class="tab active" id="tabDienst" onclick="setMode(&#39;dienst&#39;)">Dienst</button>
     <button class="tab" id="tabRang" onclick="setMode(&#39;rang&#39;)">Ranglijst</button>
@@ -650,6 +668,7 @@
 <div class="toast" id="toast"></div>
 <script>
 const STORE_KEY = 'priklijst_brandweer_v3';
+const CONFIG_DEFAULTS = {kazerneNaam:'Priklijst',pin:'1234',toegangspin:'',toegangsHint:'',dienstGrootte:8,dienstWaarschuwing:true,beoordelingActief:false,hypeAnimatie:true};
 const SUPABASE_URL = 'https://hhylodhsbfdhlfdqlxjp.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhoeWxvZGhzYmZkaGxmZHFseGpwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA4NzY3ODEsImV4cCI6MjA5NjQ1Mjc4MX0.ROZLXAHyzw1z_MDHHCuW589ebgSRF8z0vYxxUMIlNkQ';
 // Namen staan uitsluitend in Supabase — niet in broncode (AVG)
@@ -674,53 +693,356 @@ function load() {
     if (raw) {
       const d = JSON.parse(raw);
       const cfg = d.config || {};
-      return { people: d.people||[], history: d.history||[], auditLog: d.auditLog||[], config: {kazerneNaam:'Priklijst',pin:'1234',toegangspin:'',toegangsHint:'',dienstGrootte:8,dienstWaarschuwing:true,beoordelingActief:false,hypeAnimatie:true,...cfg} };
+      return { people: d.people||[], history: d.history||[], auditLog: d.auditLog||[], config: {...CONFIG_DEFAULTS,...cfg} };
     }
   } catch(e) {}
-  return { people: [], history: [], auditLog: [], config: {kazerneNaam:'Priklijst',pin:'1234',toegangspin:'',toegangsHint:'',dienstGrootte:8,dienstWaarschuwing:true,beoordelingActief:false,hypeAnimatie:true} };
+  return { people: [], history: [], auditLog: [], config: {...CONFIG_DEFAULTS} };
 }
 function save() {
   try { localStorage.setItem(STORE_KEY, JSON.stringify({people, history, auditLog, config})); } catch(e) {}
-  clearTimeout(save._t);
-  save._t = setTimeout(saveToCloud, 800);
+  syncSoon();
 }
-function saveConfig() {
-  try { localStorage.setItem(STORE_KEY, JSON.stringify({people, history, auditLog, config})); } catch(e) {}
-  clearTimeout(saveConfig._t);
-  saveConfig._t = setTimeout(saveConfigToCloud, 800);
+function saveConfig() { save(); }
+
+// ============================================================================
+// Synchronisatie van de hoofdlijst met Supabase: drie rijen in dezelfde tabel
+//   id='main'   → people + history
+//   id='config' → config opgeslagen in de 'people'-kolom als object
+//   id='audit'  → auditLog opgeslagen in de 'history'-kolom als array
+//
+// Spelregels (naar aanleiding van de controle van nov 2026):
+//  1. Alleen schrijven als er echt iets is veranderd (niet bij elke tabwissel).
+//  2. Schrijven met controle dat niemand ons voor was (updated_at); was iemand ons voor,
+//     dan eerst lezen en samenvoegen/overnemen; wijzigingen die nog niet verzonden waren
+//     worden nooit stil weggegooid (eerst een backup).
+//  3. Pas schrijven nadat de eerste lading GELUKT is. Een mislukte lading is geen lege cloud.
+//  4. Elke fout is zichtbaar (stipje + melding) en wordt opnieuw geprobeerd.
+//  5. Cloud lijkt ineens veel kleiner dan dit toestel? Niet blind overnemen: vragen.
+// De afloslijst (rij 'aflos') heeft een eigen, aparte synchronisatie verderop.
+// ============================================================================
+const SYNC_URL = SUPABASE_URL + '/rest/v1/priklijst_state';
+const SYNC_IDS = ['main', 'config', 'audit'];
+const META_KEY = 'priklijst_sync_meta_v1';
+// _meta[id] = {ver, h}: ver = updated_at zoals de cloud hem het laatst had, h = hash van onze stand op dat moment
+let _meta = (() => { try { return JSON.parse(localStorage.getItem(META_KEY)) || {}; } catch (e) { return {}; } })();
+const bewaarMeta = () => { try { localStorage.setItem(META_KEY, JSON.stringify(_meta)); } catch (e) {} };
+let _cloudReady = false;           // true zodra de eerste lading GELUKT is
+let _syncBusy = false, _syncAgain = false, _syncT = null, _retryT = null, _retryN = 0;
+let _syncFout = null;              // tekst van de laatste fout, of null
+let _laadFout = false;             // eerste lading mislukt
+let _verdacht = null;              // {ver, payload}: cloud lijkt veel kleiner dan dit toestel
+let _melding = null;               // informatiebanner (bijv. 'iemand was je voor')
+let _bezig = false;
+
+function hash53(s) {
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36) + '.' + s.length;
+}
+// Vaste volgorde van sleutels, zodat dezelfde inhoud altijd dezelfde tekst geeft
+function stable(v) {
+  if (Array.isArray(v)) return '[' + v.map(stable).join(',') + ']';
+  if (v && typeof v === 'object') return '{' + Object.keys(v).filter(k => v[k] !== undefined).sort().map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',') + '}';
+  const j = JSON.stringify(v);
+  return j === undefined ? 'null' : j;
+}
+function histCmp(a, b) {
+  const ta = a.dienstDate ? new Date(a.dienstDate + 'T23:59:59').getTime() : a.ts;
+  const tb = b.dienstDate ? new Date(b.dienstDate + 'T23:59:59').getTime() : b.ts;
+  if (tb !== ta) return (tb - ta) || 0;
+  return (b.ts - a.ts) || 0; // zelfde datum: meest recent toegevoegd bovenaan
+}
+function serPart(id, p) {
+  if (id === 'main') return stable({p: p.people, h: p.history.slice().sort(histCmp)});
+  if (id === 'config') return stable(Object.assign({}, CONFIG_DEFAULTS, p.config));
+  return stable(p.audit);
+}
+const lokaalDeel = () => ({people, history, config, audit: auditLog});
+const hashLokaal = (id) => hash53(serPart(id, lokaalDeel()));
+const heeftOnverzonden = () => SYNC_IDS.some(id => _meta[id] && hashLokaal(id) !== _meta[id].h);
+
+function syncHeaders(extra) {
+  return Object.assign({'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json'}, extra || {});
+}
+async function fetchT(url, opts, ms) {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), ms || 8000);
+  try { return await fetch(url, Object.assign({cache: 'no-store'}, opts, {signal: ctl.signal})); }
+  catch (e) { throw new Error(e && e.name === 'AbortError' ? 'time-out' : 'geen verbinding'); }
+  finally { clearTimeout(t); }
 }
 
-// Supabase: drie rijen in dezelfde tabel (geen schema-wijziging nodig)
-// id='main'   → people + history
-// id='config' → config opgeslagen in 'people' kolom als object
-// id='audit'  → auditLog opgeslagen in 'history' kolom als array
-const _supa = (body) => fetch(SUPABASE_URL+'/rest/v1/priklijst_state', {
-  method: 'POST',
-  headers: {'apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY,'Content-Type':'application/json','Prefer':'resolution=merge-duplicates'},
-  body: JSON.stringify(body)
-}).catch(()=>{});
+// cloud-rij → {people,history} / {config} / {audit}; null = rij bestaat niet; false = rij is onleesbaar
+function rijPayload(id, row) {
+  if (!row) return null;
+  if (id === 'main') return (Array.isArray(row.people) && (row.history == null || Array.isArray(row.history))) ? {people: row.people, history: row.history || []} : false;
+  if (id === 'config') return (row.people && typeof row.people === 'object' && !Array.isArray(row.people)) ? {config: Object.assign({}, CONFIG_DEFAULTS, row.people)} : false;
+  return Array.isArray(row.history) ? {audit: row.history} : false;
+}
+function neemOver(id, p) {
+  if (id === 'main') { people = p.people; history = p.history; }
+  else if (id === 'config') { config = p.config; }
+  else { auditLog = p.audit; }
+}
+function leegDeel(id) { return id === 'main' ? {people: [], history: []} : id === 'config' ? {config: {}} : {audit: []}; }
+// Is de cloud ineens veel kleiner dan wat dit toestel heeft? (leeggemaakt, of een heel oud exemplaar)
+function verdachtKleiner(p) {
+  if (!p.people) return false;
+  const lp = people.length, lh = history.length;
+  return (lp > 0 && p.people.length === 0) ||
+    (lp >= 5 && p.people.length < lp * 0.5) ||
+    (lh >= 10 && p.history.length < lh * 0.5);
+}
+function bewaarLokaalAlsBackup(label) {
+  if (!people.length && !history.length) return;
+  saveBackup(label);
+}
+function merge3Config(lokaal, remote, basis) {
+  const uit = {};
+  for (const k of new Set([...Object.keys(lokaal), ...Object.keys(remote)])) {
+    const gewijzigd = stable(lokaal[k]) !== stable(basis ? basis[k] : undefined);
+    const w = gewijzigd ? lokaal[k] : remote[k];
+    if (w !== undefined) uit[k] = w;
+  }
+  return Object.assign({}, CONFIG_DEFAULTS, uit);
+}
+function mergeAudit(a, b) {
+  const kaart = new Map();
+  for (const x of a.concat(b)) { if (x && typeof x === 'object') kaart.set(x.ts + '|' + x.type + '|' + x.tekst, x); }
+  return Array.from(kaart.values()).sort((x, y) => (y.ts || 0) - (x.ts || 0)).slice(0, 300);
+}
+const overlayOpen = () => !!document.querySelector('.overlay.show');
 
-async function loadFromCloud() {
+// Zet een cloud-rij naast onze stand en beslis: niets doen, overnemen, samenvoegen of vragen.
+// Geeft true terug als het scherm opnieuw getekend moet worden.
+function verwerkRij(id, row) {
+  if (id === 'main') _verdacht = null;
+  const p = rijPayload(id, row);
+  const m = _meta[id];
+  const remoteVer = row ? row.updated_at : null;
+  if (p === null) {                                   // rij bestaat niet in de cloud
+    if (m && m.ver != null) addAuditEntry('sync_waarschuwing', `Cloud-rij '${id}' ontbrak; hersteld vanaf dit toestel`);
+    _meta[id] = {ver: null, h: m && m.ver != null ? '' : hash53(serPart(id, leegDeel(id)))};
+    return false;
+  }
+  if (p === false) {                                  // rij is onleesbaar: laten overschrijven door dit toestel
+    addAuditEntry('sync_waarschuwing', `Cloud-rij '${id}' was onleesbaar; hersteld vanaf dit toestel`);
+    _meta[id] = {ver: remoteVer, h: ''};
+    return false;
+  }
+  const remoteH = hash53(serPart(id, p));
+  const lokaalH = hashLokaal(id);
+  const basisConfig = _meta.basisConfig ? (() => { try { return JSON.parse(_meta.basisConfig); } catch (e) { return null; } })() : null;
+  const nieuweMeta = () => { _meta[id] = {ver: remoteVer, h: remoteH}; if (id === 'config') _meta.basisConfig = JSON.stringify(p.config); };
+  if (lokaalH === remoteH) { nieuweMeta(); return false; }   // zelfde inhoud: alleen versie bijwerken
+  const eerste = !m;
+  const vuil = !eerste && lokaalH !== m.h;
+  const veranderd = eerste || remoteVer !== m.ver;
+  if (!vuil && !veranderd) return false;
+  if (vuil && !veranderd) return false;               // alleen wij hebben iets: wordt zo geschreven
+  // Vanaf hier is de cloud veranderd.
+  if (id === 'main' && verdachtKleiner(p)) {
+    _verdacht = {ver: remoteVer, payload: p};
+    if (!m) _meta[id] = {ver: '#niet-overgenomen', h: hash53('#')};   // zodat de rest van de code een meta-regel vindt; schrijven blijft geblokkeerd
+    return false;
+  }
+  if (!vuil) {                                         // wij hadden niets openstaan: gewoon overnemen
+    if (eerste && id === 'main') bewaarLokaalAlsBackup('Voor synchronisatie');
+    neemOver(id, p); nieuweMeta();
+    return true;
+  }
+  // Botsing: wij hebben niet-verzonden wijzigingen én de cloud is intussen veranderd
+  if (id === 'config') { config = merge3Config(config, p.config, basisConfig); nieuweMeta(); return true; }
+  if (id === 'audit') { auditLog = mergeAudit(auditLog, p.audit); nieuweMeta(); return true; }
+  bewaarLokaalAlsBackup('Niet-verzonden wijzigingen (iemand was je voor)');
+  neemOver(id, p); nieuweMeta();
+  addAuditEntry('sync_waarschuwing', 'Iemand anders had intussen gewijzigd; de eigen niet-verzonden wijzigingen staan als backup in Beheer');
+  _melding = 'Iemand anders heeft net iets gewijzigd. Je scherm is bijgewerkt: controleer het en doe je actie zo nodig opnieuw. Wat je zelf net deed staat als backup in Beheer.';
+  return true;
+}
+
+async function schrijfRij(id) {
+  const m = _meta[id];
+  const h = hashLokaal(id);
+  const stempel = new Date().toISOString();
+  const deel = id === 'main' ? {people, history} : id === 'config' ? {people: config, history: []} : {people: [], history: auditLog};
+  const obj = Object.assign({}, deel, {updated_at: stempel});
+  let res;
+  if (m.ver == null) {
+    const body = JSON.stringify(Object.assign({id}, obj));
+    res = await fetchT(`${SYNC_URL}?select=id,updated_at`, {method: 'POST', keepalive: body.length < 60000,
+      headers: syncHeaders({'Prefer': 'resolution=ignore-duplicates,return=representation'}), body});
+  } else {
+    const body = JSON.stringify(obj);
+    res = await fetchT(`${SYNC_URL}?id=eq.${id}&updated_at=eq.${encodeURIComponent(m.ver)}&select=id,updated_at`, {method: 'PATCH', keepalive: body.length < 60000,
+      headers: syncHeaders({'Prefer': 'return=representation'}), body});
+  }
+  if (!res.ok) {
+    let tekst = ''; try { tekst = (await res.text()).slice(0, 300); } catch (e) {}
+    if (/history_shrink/i.test(tekst)) throw new Error('de database weigert een kortere geschiedenis (dat gebeurt bij een backup herstellen)');
+    throw new Error(`opslaan (${id}): HTTP ${res.status}`);
+  }
+  const uit = await res.json();
+  if (!Array.isArray(uit) || !uit.length) return 'botsing';   // iemand was ons voor
+  let ver = uit[0] && uit[0].updated_at;
+  if (!ver) { const per = await haalRijen([id], 'id,updated_at'); ver = per[id] && per[id].updated_at; }   // antwoord zonder tijdstempel: apart opvragen
+  if (!ver) throw new Error(`opslaan (${id}): geen versie terug`);
+  _meta[id] = {ver, h};
+  if (id === 'config') _meta.basisConfig = JSON.stringify(Object.assign({}, CONFIG_DEFAULTS, config));
+  bewaarMeta();
+  return 'ok';
+}
+
+async function haalRijen(ids, velden) {
+  const res = await fetchT(`${SYNC_URL}?id=in.(${ids.join(',')})&select=${velden}`, {headers: syncHeaders()});
+  if (!res.ok) throw new Error('lezen: HTTP ' + res.status);
+  const rows = await res.json();
+  if (!Array.isArray(rows)) throw new Error('lezen: onverwacht antwoord');
+  const per = {};
+  rows.forEach(r => { if (r && SYNC_IDS.includes(r.id)) per[r.id] = r; });
+  return per;
+}
+
+async function eersteLading() {
+  const per = await haalRijen(SYNC_IDS, 'id,people,history,updated_at');
+  for (const id of SYNC_IDS) verwerkRij(id, per[id] || null);
+  bewaarMeta();
+  _cloudReady = true; _laadFout = false;
+  toegangsknop(true);
+  updateHeader();
+  try { localStorage.setItem(STORE_KEY, JSON.stringify({people, history, auditLog, config})); } catch (e) {}
+  render();
+}
+
+// Een ronde: versies bekijken, veranderde rijen binnenhalen, eigen wijzigingen wegschrijven.
+// Geeft true terug als er een botsing was en het meteen opnieuw moet.
+async function synchroniseer() {
+  const vers = await haalRijen(SYNC_IDS, 'id,updated_at');
+  const halen = SYNC_IDS.filter(id => {
+    const rv = (vers[id] && vers[id].updated_at) || null;
+    return rv !== _meta[id].ver && !(id === 'main' && _verdacht && _verdacht.ver === rv);
+  });
+  let uitstel = [];
+  if (halen.length) {
+    if (overlayOpen()) { uitstel = halen; }              // niet midden in een open venster het scherm onder iemand vandaan halen
+    else {
+      const per = await haalRijen(halen, 'id,people,history,updated_at');
+      let teken = false;
+      for (const id of halen) teken = verwerkRij(id, per[id] || null) || teken;
+      bewaarMeta();
+      if (teken) { try { localStorage.setItem(STORE_KEY, JSON.stringify({people, history, auditLog, config})); } catch (e) {} updateHeader(); render(); }
+    }
+  }
+  let botsing = false;
+  for (const id of SYNC_IDS) {
+    if (uitstel.includes(id)) continue;
+    if (id === 'main' && _verdacht) continue;
+    if (hashLokaal(id) === _meta[id].h) continue;
+    if (await schrijfRij(id) === 'botsing') botsing = true;
+  }
+  if (uitstel.length) syncSoon(4000);
+  return botsing;
+}
+
+function syncSoon(ms) { clearTimeout(_syncT); _syncT = setTimeout(syncNow, ms == null ? 800 : ms); }
+async function syncNow() {
+  clearTimeout(_syncT);
+  if (_syncBusy) { _syncAgain = true; return; }
+  _syncBusy = true; _bezig = true;
+  toonSyncStatus();
   try {
-    const res = await fetch(SUPABASE_URL+'/rest/v1/priklijst_state?id=in.(main,config,audit)&select=id,people,history', {
-      headers: {'apikey': SUPABASE_KEY, 'Authorization': 'Bearer '+SUPABASE_KEY}
-    });
-    const rows = await res.json();
-    return Array.isArray(rows) ? rows : [];
-  } catch(e) { return []; }
+    if (!_cloudReady) await eersteLading();
+    else {
+      let again = true;
+      for (let i = 0; i < 3 && again; i++) again = await synchroniseer();
+      if (again) throw new Error('meerdere gelijktijdige wijzigingen');
+    }
+    _syncFout = null; _retryN = 0; clearTimeout(_retryT);
+  } catch (e) {
+    _syncFout = String(e && e.message || e);
+    if (!_cloudReady) { _laadFout = true; toegangsknop(false); }
+    console.warn('Synchronisatie mislukt:', _syncFout);
+    clearTimeout(_retryT);
+    _retryT = setTimeout(syncNow, [3000, 10000, 30000, 60000][Math.min(_retryN++, 3)]);
+  } finally {
+    _syncBusy = false; _bezig = false;
+    toonSyncStatus();
+    if (_syncAgain) { _syncAgain = false; syncSoon(300); }
+  }
 }
-// Vlag: blokkeer cloud-saves zolang de initiële cloud-load nog niet klaar is.
-// Dit voorkomt dat stale localStorage-data Supabase overschrijft bij een fresh open.
-let _cloudReady = false;
-async function saveToCloud() {
-  if (!_cloudReady) return;
-  await _supa({id:'main', people, history, updated_at: new Date().toISOString()});
+
+function geladen() {
+  if (_cloudReady) return true;
+  toast(_laadFout ? 'Geen verbinding met de cloud: wijzigen kan pas als het laden lukt.' : 'Even wachten: de gegevens worden nog geladen…', 3200);
+  return false;
 }
-async function saveConfigToCloud() {
-  await _supa({id:'config', people: config, history: [], updated_at: new Date().toISOString()});
+// Toegangsscherm: knop pas bruikbaar als de instellingen (PIN) uit de cloud binnen zijn
+function toegangsknop(klaar) {
+  const b = document.getElementById('accessBtn');
+  if (!b || _authed) return;
+  if (klaar) { b.textContent = 'Toegang'; b.disabled = false; b.style.opacity = ''; b.style.cursor = ''; }
+  else { b.textContent = 'Geen verbinding…'; b.disabled = true; b.style.opacity = '0.5'; b.style.cursor = 'default'; }
 }
-async function saveAuditToCloud() {
-  await _supa({id:'audit', people: [], history: auditLog, updated_at: new Date().toISOString()});
+
+function verdachtKiezen(keuze) {
+  if (!_verdacht) return;
+  const v = _verdacht; _verdacht = null;
+  if (keuze === 'dit') {                      // dit toestel is de waarheid: cloud overschrijven
+    _meta.main = {ver: v.ver, h: ''};
+    addAuditEntry('sync_waarschuwing', 'Cloud leek leeggemaakt of verouderd; dit toestel heeft de cloud hersteld');
+  } else {                                    // cloud is de waarheid
+    bewaarLokaalAlsBackup('Voor overnemen van kleinere cloud');
+    neemOver('main', v.payload);
+    _meta.main = {ver: v.ver, h: hash53(serPart('main', v.payload))};
+    render();
+  }
+  bewaarMeta(); syncSoon(100); toonSyncStatus();
+}
+function syncKlik() {
+  toast(statusTekst(), 2600);
+  syncNow();
+}
+function statusTekst() {
+  if (_verdacht) return 'Let op: de cloud lijkt veel kleiner dan dit toestel.';
+  if (!_cloudReady) return _laadFout ? 'Laden mislukt (' + _syncFout + '). Opnieuw proberen…' : 'Gegevens laden…';
+  if (_syncFout) return 'Niet opgeslagen (' + _syncFout + '). Wijzigingen staan op dit toestel.';
+  if (_bezig) return 'Bezig met opslaan…';
+  return heeftOnverzonden() ? 'Wijzigingen worden zo opgeslagen…' : 'Alles is opgeslagen.';
+}
+function toonSyncStatus() {
+  const pil = document.getElementById('syncPil'), ban = document.getElementById('syncBanner');
+  if (!pil || !ban) return;
+  let klas = 'ok', lbl = 'Opgeslagen';
+  if (!_cloudReady) { klas = _laadFout ? 'fout' : 'bezig'; lbl = _laadFout ? 'Niet geladen' : 'Laden…'; }
+  else if (_verdacht) { klas = 'fout'; lbl = 'Controleer'; }
+  else if (_syncFout) { klas = 'fout'; lbl = 'Niet opgeslagen'; }
+  else if (_bezig || heeftOnverzonden()) { klas = 'bezig'; lbl = 'Opslaan…'; }
+  pil.className = 'sync-pil ' + klas;
+  pil.querySelector('.lbl').textContent = lbl;
+  pil.setAttribute('aria-label', 'Opslagstatus: ' + lbl);
+  let html = '', soort = 'fout';
+  if (_verdacht) {
+    html = '<span><b>Let op:</b> de gegevens in de cloud zijn veel kleiner dan op dit toestel (leeggemaakt of verouderd?). Er is niets overschreven.</span>'
+      + '<span class="sb-knoppen"><button class="btn" onclick="verdachtKiezen(\'dit\')">Dit toestel terugzetten</button><button class="btn ghost" onclick="verdachtKiezen(\'cloud\')">Cloud overnemen</button></span>';
+  } else if (!_cloudReady && _laadFout) {
+    html = '<span><b>De gegevens konden niet geladen worden</b> (' + esc(_syncFout || '') + '). Je ziet de laatste kopie van dit toestel. Wijzigen kan pas als het laden lukt; we blijven het proberen.</span><span class="sb-knoppen"><button class="btn ghost" onclick="syncNow()">Opnieuw</button></span>';
+  } else if (_syncFout) {
+    html = '<span><b>Niet opgeslagen</b> (' + esc(_syncFout) + '). Je wijzigingen staan op dit toestel en worden opnieuw geprobeerd.</span><span class="sb-knoppen"><button class="btn ghost" onclick="syncNow()">Opnieuw</button></span>';
+  } else if (_melding) {
+    soort = 'info';
+    html = '<span>' + esc(_melding) + '</span><span class="sb-knoppen"><button class="btn ghost" onclick="_melding=null;toonSyncStatus()">OK</button></span>';
+  }
+  ban.className = 'sync-banner' + (html ? ' show ' + soort : '');
+  ban.innerHTML = html;
+}
+function syncInit() {
+  document.addEventListener('visibilitychange', () => syncNow());
+  window.addEventListener('online', () => syncNow());
+  window.addEventListener('pagehide', () => syncNow());
+  setInterval(() => { if (!document.hidden) syncNow(); }, 60000);
+  syncNow();
 }
 
 function sortForCook(arr) {
@@ -855,12 +1177,7 @@ function renderHist() {
   const list = document.getElementById('histList');
   const visibleHist = history.filter(h => !h._deleted);
   document.getElementById('histEmpty').style.display = visibleHist.length ? 'none' : 'block';
-  history.sort((a, b) => {
-    const ta = a.dienstDate ? new Date(a.dienstDate+'T23:59:59').getTime() : a.ts;
-    const tb = b.dienstDate ? new Date(b.dienstDate+'T23:59:59').getTime() : b.ts;
-    if (tb !== ta) return tb - ta;
-    return b.ts - a.ts; // zelfde datum: meest recent toegevoegd bovenaan
-  });
+  history.sort(histCmp); // zelfde datum: meest recent toegevoegd bovenaan
   list.innerHTML = history.map((h, i) => {
     if (h._deleted) return '';
     const d = h.dienstDate ? new Date(h.dienstDate + 'T12:00:00') : new Date(h.ts);
@@ -947,8 +1264,7 @@ function closeLog() {
 function addAuditEntry(type, tekst) {
   auditLog.unshift({ ts: Date.now(), type, tekst });
   if (auditLog.length > 300) auditLog.splice(300);
-  clearTimeout(addAuditEntry._t);
-  addAuditEntry._t = setTimeout(saveAuditToCloud, 800);
+  syncSoon();
 }
 function togglePresent(id) {
   const p = people.find(x=>x.id===id);
@@ -1052,6 +1368,7 @@ function closeConfirm(){
   document.getElementById('confirmOverlay').classList.remove('show');
 }
 function confirmCommit() {
+  if (!geladen()) return;
   const dienstDate = document.getElementById('confDate').value || localDateStr();
   // Blokkeer dubbele dienst op dezelfde datum
   const existing = history.find(h => !h._deleted && (!h.type || h.type === 'dienst') && h.dienstDate === dienstDate);
@@ -1159,6 +1476,7 @@ function updateEditKokOptions() {
     }).join('');
 }
 function saveEditDienst() {
+  if (!geladen()) return;
   if (_editIndex < 0) return;
   const h = history[_editIndex];
   const newDate = document.getElementById('editDate').value || h.dienstDate;
@@ -1216,6 +1534,7 @@ function closeEditDienst() {
   _editIndex = -1;
 }
 function removeHistEntry(index) {
+  if (!geladen()) return;
   requirePin(() => {
     if (!confirm('Dit logitem verwijderen uit de geschiedenis?\n(Tellers worden niet aangepast.)')) return;
     const h = history[index];
@@ -1303,7 +1622,7 @@ function doOpenManage() {
         const lbl = d.toLocaleDateString('nl-NL',{weekday:'short',day:'numeric',month:'short'})
           + ' ' + d.toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'});
         return `<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--paper-line)">
-          <span style="flex:1;font-size:13px">${lbl}</span>
+          <span style="flex:1;font-size:13px">${lbl}${b.label ? ' <span style="color:var(--muted)">· ' + esc(b.label) + '</span>' : ''}</span>
           <button class="btn ghost" style="padding:5px 10px;font-size:12px" onclick="restoreBackup(${i})">Herstel</button>
         </div>`;
       }).join('')
@@ -1384,6 +1703,7 @@ function toast(msg, dur){ const t=document.getElementById('toast'); t.textConten
 // --- PIN ---
 let pinCallback = null;
 function requirePin(cb) {
+  if (!geladen()) return;
   pinCallback = cb;
   document.getElementById('pinInput').value = '';
   document.getElementById('pinError').style.display = 'none';
@@ -1502,10 +1822,10 @@ function changePin() {
   toast('PIN opgeslagen');
 }
 // --- AUTO-BACKUP ---
-function saveBackup() {
+function saveBackup(label) {
   try {
     const backups = JSON.parse(localStorage.getItem(STORE_KEY+'_backups')||'[]');
-    backups.unshift({ ts: Date.now(), data: JSON.stringify({people, history}) });
+    backups.unshift({ ts: Date.now(), data: JSON.stringify({people, history}), label: label || '' });
     if (backups.length > 5) backups.splice(5);
     localStorage.setItem(STORE_KEY+'_backups', JSON.stringify(backups));
   } catch(e) {}
@@ -2056,7 +2376,6 @@ function aflosInit() {
 }
 // Toegangspoort — éénmalig per apparaat
 const _authed = localStorage.getItem('priklijst_toegang') === '1';
-let _cloudConfigLoaded = false;
 if (_authed) {
   document.getElementById('accessOverlay').style.display = 'none';
 } else {
@@ -2081,58 +2400,7 @@ function submitAccess() {
 updateHeader();
 render();
 aflosInit();
-(async () => {
-  const rows = await loadFromCloud();
-  let changed = false;
-  // Sla lokale aantallen op vóór cloud-overwrite — voor dataverlies-detectie
-  const histVoor = history.filter(h => !h._deleted).length;
-  const peopleVoor = people.length;
-  for (const row of rows) {
-    if (row.id === 'main' && Array.isArray(row.people)) {
-      people = row.people;
-      history = row.history || [];
-      changed = true;
-    }
-    if (row.id === 'config' && row.people && typeof row.people === 'object' && !Array.isArray(row.people)) {
-      config = { kazerneNaam: 'Priklijst', pin: '1234', toegangspin: '', toegangsHint: '', ...row.people };
-      updateHeader();
-      changed = true;
-      // Nu config geladen is: toegangsknop activeren en hint tonen
-      if (!_authed) {
-        const _ab = document.getElementById('accessBtn');
-        if (_ab) { _ab.textContent = 'Toegang'; _ab.disabled = false; _ab.style.opacity = ''; _ab.style.cursor = ''; }
-      }
-      _cloudConfigLoaded = true;
-    }
-    if (row.id === 'audit' && Array.isArray(row.history)) {
-      auditLog = row.history;
-      changed = true;
-    }
-  }
-  // Detecteer dataverlies: als cloud minder entries heeft dan lokaal was
-  const histNa = history.filter(h => !h._deleted).length;
-  if (histVoor > 0 && histNa < histVoor) {
-    addAuditEntry('sync_waarschuwing',
-      `Cloud sync laadde ${histNa} history-vermeldingen, lokaal waren er ${histVoor} — mogelijk dataverlies!`);
-    changed = true;
-  }
-  if (peopleVoor > 0 && people.length < peopleVoor) {
-    addAuditEntry('sync_waarschuwing',
-      `Cloud sync laadde ${people.length} personen, lokaal waren er ${peopleVoor} — mogelijk dataverlies!`);
-    changed = true;
-  }
-  if (changed) {
-    try { localStorage.setItem(STORE_KEY, JSON.stringify({people, history, auditLog, config})); } catch(e) {}
-    render();
-  }
-  // Pas ná de cloud-load mogen cloud-saves plaatsvinden (race condition fix)
-  _cloudReady = true;
-  // Fallback: als Supabase geen config-rij had, knop alsnog activeren
-  if (!_authed && !_cloudConfigLoaded) {
-    const _ab = document.getElementById('accessBtn');
-    if (_ab) { _ab.textContent = 'Toegang'; _ab.disabled = false; _ab.style.opacity = ''; _ab.style.cursor = ''; }
-  }
-})();
+syncInit();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
 </body></html>

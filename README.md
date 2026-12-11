@@ -12,7 +12,7 @@ Een lichtgewicht, installeerbare webapp (PWA) voor het bijhouden van het kookroo
 - **Afloslijst** — aparte lijst voor wie een andere kazerne aflost: vul in wie, naar welke kazerne en wanneer; de app toont wie als volgende aan de beurt is
 - **Wijzigingslog** — automatisch bijgehouden log van alle aanpassingen, zichtbaar via de LOG-knop in de History-footer
 - **Beveiliging** — PIN-beveiliging voor bewerken en verwijderen
-- **Sync** — alle data staat in Supabase, altijd actueel op alle apparaten
+- **Sync** — alle data staat in Supabase en wordt elke minuut en bij terugkeer naar de app ververst. Rechtsboven in de kop staat een stipje: groen = alles opgeslagen, geel = bezig, rood = niet opgeslagen (de wijziging staat dan op dit toestel en wordt opnieuw geprobeerd). Er wordt alleen geschreven als er echt iets veranderd is, en alleen als niemand je voor was; was iemand je voor, dan krijg je een melding en staat wat je zelf deed als backup in Beheer. Is de cloud ineens veel kleiner dan dit toestel, dan vraagt de app wat je wilt in plaats van blind over te nemen.
 - **Offline-capable** — werkt ook zonder internet via serviceworker
 
 ---
