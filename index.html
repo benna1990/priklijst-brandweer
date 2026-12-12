@@ -26,6 +26,25 @@
   header h1 { font-family: 'Oswald', sans-serif; font-weight: 700; font-size: 28px; letter-spacing: 2px; text-transform: uppercase; display: flex; align-items: center; gap: 12px; }
   .badge { background: var(--red); color: #fff; font-size: 13px; padding: 3px 9px; border-radius: 3px; letter-spacing: 1px; white-space: nowrap; }
   header p { font-size: 13px; color: #b9bcc2; margin-top: 4px; letter-spacing: 0.5px; }
+
+  /* FEESTTHEMA — kerst (1–26 dec) en oud & nieuw (27 dec – 2 jan), per toestel uit te zetten */
+  .feest-knop { display:none; flex-shrink:0; background:none; border:none; font-size:22px; width:44px; height:44px; cursor:pointer; line-height:1; }
+  body.feest-kerst .feest-knop, body.feest-nieuwjaar .feest-knop, body.feest-uit .feest-knop { display:block; }
+  body.feest-uit .feest-knop { opacity:.45; filter:grayscale(1); }
+  body.feest-kerst header { background: linear-gradient(180deg, #24513a, #173527); border-bottom-color: #c1272d; }
+  body.feest-nieuwjaar header { background: linear-gradient(180deg, #232a4d, #12162e); border-bottom-color: var(--gold); }
+  body.feest-kerst header::after, body.feest-nieuwjaar header::after { content:''; position:absolute; left:0; right:0; bottom:-5px; height:5px; pointer-events:none;
+    background: repeating-linear-gradient(90deg, #ffd34d 0 10px, #c1272d 10px 20px, #3fbf6a 20px 30px, #4da3ff 30px 40px); animation: feest-lampjes 1.6s steps(2) infinite; }
+  body.feest-nieuwjaar header::after { background: repeating-linear-gradient(90deg, var(--gold) 0 14px, #fff6d6 14px 18px, #b48a1e 18px 32px); }
+  @keyframes feest-lampjes { 50% { filter: brightness(.55); } }
+  body.feest-kerst .badge { background:#c1272d; box-shadow: 0 0 0 2px #fff inset; }
+  body.feest-nieuwjaar .badge { background: var(--gold); color:#12162e; }
+  .feest-laag { position:fixed; inset:0; pointer-events:none; z-index:40; overflow:hidden; }
+  .feest-laag i { position:absolute; top:-30px; font-style:normal; color:#fff; text-shadow:0 0 3px rgba(0,0,0,.35); animation: feest-val linear infinite; }
+  @keyframes feest-val { to { transform: translate(var(--dx,20px), 110vh) rotate(var(--rot,180deg)); } }
+  #feestAftel { display:none; font-family:'Oswald',sans-serif; color: var(--gold); letter-spacing:1px; font-size:13px; }
+  body.feest-nieuwjaar #feestAftel { display:inline; }
+  @media (prefers-reduced-motion: reduce) { .feest-laag { display:none; } body.feest-kerst header::after, body.feest-nieuwjaar header::after { animation:none; } }
   .wrap { max-width: 920px; margin: 0 auto; padding: 0 16px; }
   .tabs { display: flex; margin: 18px 0 0; border-radius: 9px 9px 0 0; overflow: hidden; }
   .tab { flex: 1; padding: 13px; text-align: center; cursor: pointer; font-family: 'Oswald', sans-serif; text-transform: uppercase;
@@ -256,9 +275,10 @@
   <div class="wrap" style="display:flex;align-items:center;justify-content:space-between;gap:12px">
     <div>
       <h1 id="headerTitle">Priklijst.</h1>
-      <p style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:5px"><span class="badge">WIE KOOKT?</span><span style="color:#b9bcc2;font-size:13px;letter-spacing:0.5px">Wie het meest aanwezig is kookt!</span></p>
+      <p style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:5px"><span class="badge">WIE KOOKT?</span><span style="color:#b9bcc2;font-size:13px;letter-spacing:0.5px">Wie het meest aanwezig is kookt!</span><span id="feestAftel"></span></p>
     </div>
     <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
+      <button class="feest-knop" id="feestKnop" onclick="feestWissel()" aria-label="Feestversiering aan/uit"></button>
       <button class="sync-pil bezig" id="syncPil" onclick="syncKlik()" aria-label="Opslagstatus"><span class="dot"></span><span class="lbl">Laden…</span></button>
       <button onclick="openHelp()" aria-label="Uitleg" style="flex-shrink:0;background:none;border:2px solid rgba(255,255,255,0.4);color:#fff;border-radius:50%;width:36px;height:36px;font-size:18px;font-weight:700;cursor:pointer;line-height:1">?</button>
     </div>
@@ -2746,6 +2766,69 @@ function submitAccess() {
     document.getElementById('accessPinInput').focus();
   }
 }
+
+// ── FEESTTHEMA ── kerst 1–26 dec, oud & nieuw 27 dec – 2 jan; per toestel uit te zetten (geen sync nodig)
+const FEEST_KEY = 'priklijst_feest_uit';
+function feestSoort(d) {
+  const m = d.getMonth(), dag = d.getDate();
+  if (m === 11 && dag <= 26) return 'kerst';
+  if ((m === 11 && dag >= 27) || (m === 0 && dag <= 2)) return 'nieuwjaar';
+  return null;
+}
+let _feestTimer = null;
+function feestToepassen() {
+  const b = document.body, soort = feestSoort(new Date());
+  let uit = false; try { uit = localStorage.getItem(FEEST_KEY) === String(new Date().getFullYear()) + (soort || ''); } catch (e) {}
+  b.classList.remove('feest-kerst', 'feest-nieuwjaar', 'feest-uit');
+  const oud = document.getElementById('feestLaag'); if (oud) oud.remove();
+  clearInterval(_feestTimer); _feestTimer = null;
+  const knop = document.getElementById('feestKnop');
+  if (!soort) return;
+  if (knop) knop.textContent = soort === 'kerst' ? '🎄' : '🎆';
+  if (uit) { b.classList.add('feest-uit'); return; }
+  b.classList.add('feest-' + soort);
+  // vallende sneeuw / confetti (licht: 18 stukjes, alleen CSS-animatie)
+  const laag = document.createElement('div'); laag.id = 'feestLaag'; laag.className = 'feest-laag'; laag.setAttribute('aria-hidden', 'true');
+  const tekens = soort === 'kerst' ? ['❄', '❅', '❆', '•'] : ['✦', '★', '•', '✧'];
+  const kleuren = soort === 'kerst' ? ['#fff'] : ['#e6a817', '#ff5d73', '#4da3ff', '#3fbf6a', '#fff'];
+  for (let i = 0; i < 18; i++) {
+    const el = document.createElement('i');
+    el.textContent = tekens[i % tekens.length];
+    el.style.left = (Math.random() * 100) + 'vw';
+    el.style.fontSize = (10 + Math.random() * 12) + 'px';
+    el.style.color = kleuren[i % kleuren.length];
+    el.style.opacity = (0.5 + Math.random() * 0.5).toFixed(2);
+    el.style.animationDuration = (9 + Math.random() * 10) + 's';
+    el.style.animationDelay = (-Math.random() * 18) + 's';
+    el.style.setProperty('--dx', (Math.random() * 80 - 40) + 'px');
+    laag.appendChild(el);
+  }
+  b.appendChild(laag);
+  if (soort === 'nieuwjaar') { feestAftellen(); _feestTimer = setInterval(feestAftellen, 1000); }
+}
+function feestAftellen() {
+  const el = document.getElementById('feestAftel'); if (!el) return;
+  const nu = new Date();
+  if (nu.getMonth() === 11 && nu.getDate() === 31) {
+    const doel = new Date(nu.getFullYear() + 1, 0, 1), s = Math.max(0, Math.floor((doel - nu) / 1000));
+    const u = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), sec = s % 60;
+    el.textContent = '🥂 nog ' + u + 'u ' + String(m).padStart(2, '0') + 'm ' + String(sec).padStart(2, '0') + 's';
+  } else if (nu.getMonth() === 0) {
+    el.textContent = '🎉 Gelukkig ' + nu.getFullYear() + '!';
+  } else el.textContent = '✨ Fijne jaarwisseling';
+  if (feestSoort(nu) !== 'nieuwjaar') feestToepassen();
+}
+function feestWissel() {
+  const soort = feestSoort(new Date()); if (!soort) return;
+  const sleutel = String(new Date().getFullYear()) + soort;
+  try {
+    if (localStorage.getItem(FEEST_KEY) === sleutel) localStorage.removeItem(FEEST_KEY);
+    else localStorage.setItem(FEEST_KEY, sleutel);
+  } catch (e) {}
+  feestToepassen();
+  toast(document.body.classList.contains('feest-uit') ? 'Versiering uit op dit toestel' : 'Versiering aan');
+}
+try { feestToepassen(); } catch (e) { console.error(e); }
 try { updateHeader(); } catch (e) { console.error(e); }
 veiligRender();
 aflosInit();
