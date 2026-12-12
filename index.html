@@ -197,20 +197,26 @@
   .chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
   .chip { font-family:'Oswald',sans-serif; font-size:12px; letter-spacing:0.5px; padding:6px 11px; border-radius:16px; border:1.5px solid var(--paper-line); background:#fff; color:var(--muted); cursor:pointer; }
   .chip.on { border-color:var(--red); color:var(--red); background:#fdeaea; }
-  .sync-pil { display:inline-flex; align-items:center; gap:6px; background:none; border:0; color:#b9bcc2; font-family:'Barlow',sans-serif; font-size:12px; cursor:pointer; padding:8px 4px; min-height:36px; }
-  .sync-pil .dot { width:10px; height:10px; border-radius:50%; background:#8a8f98; box-shadow:0 0 0 2px rgba(255,255,255,.18); flex:0 0 auto; }
+  .sync-pil { display:inline-flex; align-items:center; justify-content:center; gap:6px; background:none; border:0; color:#d5d8dd; font-family:'Barlow',sans-serif; font-size:12px; cursor:pointer; padding:0 6px; min-height:44px; min-width:44px; max-width:40vw; }
+  .sync-pil .lbl { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .sync-pil .dot { width:12px; height:12px; border-radius:50%; background:#8a8f98; box-shadow:0 0 0 2px rgba(255,255,255,.18); flex:0 0 auto; box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center; font:700 11px/1 'Barlow',sans-serif; color:#fff; }
   .sync-pil.ok .dot { background:#3fbf6b; }
-  .sync-pil.bezig .dot { background:var(--gold); animation:syncpuls 1s ease-in-out infinite; }
-  .sync-pil.fout { color:#ffb3b3; }
-  .sync-pil.fout .dot { background:#ff5a5a; }
-  @keyframes syncpuls { 50% { opacity:.3; } }
+  .sync-pil.bezig .dot { background:transparent; border:2.5px solid var(--gold); animation:syncpuls 1s ease-in-out infinite; }
+  .sync-pil.fout { color:#ffc2c2; }
+  .sync-pil.fout .dot { width:17px; height:17px; background:#ff5a5a; }
+  .sync-pil.fout .dot::after { content:'!'; }
+  .sync-pil.info .dot { width:17px; height:17px; background:#5b9bea; }
+  .sync-pil.info .dot::after { content:'i'; }
+  @keyframes syncpuls { 50% { opacity:.35; } }
   @media (prefers-reduced-motion: reduce) { .sync-pil.bezig .dot { animation:none; } }
-  @media (max-width:420px) { .sync-pil.ok .lbl, .sync-pil.bezig .lbl { display:none; } }
-  .sync-banner { display:none; margin:12px 0 0; padding:10px 12px; border-radius:8px; background:#fdeaea; border:1px solid #f5baba; color:#8f1c20; font-size:14px; line-height:1.4; }
-  .sync-banner.show { display:flex; gap:10px; align-items:center; justify-content:space-between; flex-wrap:wrap; }
-  .sync-banner.info { background:#e9f1fb; border-color:#bcd3f0; color:#1d4e89; }
-  .sync-banner .sb-knoppen { display:flex; gap:8px; flex-wrap:wrap; }
-  .sync-banner .btn { padding:6px 12px; }
+  @media (max-width:480px) { .sync-pil .lbl { display:none; } }
+  .sync-banner { display:none; margin:12px 0 0; }
+  .sync-banner.show { display:flex; flex-direction:column; gap:8px; }
+  .sb-blok { display:flex; gap:10px; align-items:center; justify-content:space-between; flex-wrap:wrap; padding:10px 12px; border-radius:8px; background:#fdeaea; border:1px solid #f0b8b8; color:#8f1c20; font-size:14px; line-height:1.45; }
+  .sb-blok.info { background:#e9f1fb; border-color:#bcd3f0; color:#1d4e89; }
+  .sb-knoppen { display:flex; gap:8px; flex-wrap:wrap; }
+  .sync-banner .btn { min-height:44px; padding:8px 14px; background:#fff; border-color:currentColor; color:inherit; }
+  .sync-banner .btn.primary { background:var(--steel); border-color:var(--steel); color:#fff; }
   .aflos-sync { display:none; margin:12px 16px 0; padding:9px 12px; border-radius:6px; background:#fdf5e0; border:1px solid #f0d98a; color:#8a6c00; font-size:13px; line-height:1.4; }
   .aflos-sync.show { display:flex; gap:10px; align-items:center; justify-content:space-between; }
   .aflos-sync.fout { background:#fdeaea; border-color:#f5baba; color:var(--red); }
@@ -698,8 +704,13 @@ function load() {
   } catch(e) {}
   return { people: [], history: [], auditLog: [], config: {...CONFIG_DEFAULTS} };
 }
+let _lokaalVol = false;            // lukte het laatste wegschrijven naar het geheugen van dit toestel niet?
+function bewaarLokaal() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify({people, history, auditLog, config})); _lokaalVol = false; return true; }
+  catch (e) { _lokaalVol = true; return false; }
+}
 function save() {
-  try { localStorage.setItem(STORE_KEY, JSON.stringify({people, history, auditLog, config})); } catch(e) {}
+  bewaarLokaal();
   syncSoon();
 }
 function saveConfig() { save(); }
@@ -710,29 +721,76 @@ function saveConfig() { save(); }
 //   id='config' → config opgeslagen in de 'people'-kolom als object
 //   id='audit'  → auditLog opgeslagen in de 'history'-kolom als array
 //
-// Spelregels (naar aanleiding van de controle van nov 2026):
+// Spelregels (naar aanleiding van de controles van nov/dec 2026):
 //  1. Alleen schrijven als er echt iets is veranderd (niet bij elke tabwissel).
-//  2. Schrijven met controle dat niemand ons voor was (updated_at); was iemand ons voor,
-//     dan eerst lezen en samenvoegen/overnemen; wijzigingen die nog niet verzonden waren
-//     worden nooit stil weggegooid (eerst een backup).
+//  2. Schrijven met controle dat niemand ons voor was (updated_at). Was iemand ons voor,
+//     dan eerst lezen: instellingen per veld samenvoegen, logboek samenvoegen, en bij de
+//     lijst eerst een backup van de eigen niet-verzonden wijziging, dan de cloud overnemen.
+//     Alleen een nieuw tijdstempel met dezelfde inhoud is géén botsing.
 //  3. Pas schrijven nadat de eerste lading GELUKT is. Een mislukte lading is geen lege cloud.
-//  4. Elke fout is zichtbaar (stipje + melding) en wordt opnieuw geprobeerd.
-//  5. Cloud lijkt ineens veel kleiner dan dit toestel? Niet blind overnemen: vragen.
+//  4. Elke fout is zichtbaar (stipje + melding) en wordt opnieuw geprobeerd; een weigering
+//     door de database wordt niet elke minuut opnieuw verstuurd en heeft een uitweg.
+//  5. Cloud heeft ineens veel minder dan dit toestel? Niet blind overnemen: vragen.
+//     Mist de cloud iets kleins wat dit toestel nog had: eerst een backup, dan overnemen.
+//  6. Kapotte of vreemde cloud-gegevens worden gecontroleerd voordat ze worden gebruikt.
+//  7. De sync-administratie wordt nooit nieuwer bewaard dan de lokale kopie.
 // De afloslijst (rij 'aflos') heeft een eigen, aparte synchronisatie verderop.
 // ============================================================================
 const SYNC_URL = SUPABASE_URL + '/rest/v1/priklijst_state';
 const SYNC_IDS = ['main', 'config', 'audit'];
 const META_KEY = 'priklijst_sync_meta_v1';
-// _meta[id] = {ver, h}: ver = updated_at zoals de cloud hem het laatst had, h = hash van onze stand op dat moment
-let _meta = (() => { try { return JSON.parse(localStorage.getItem(META_KEY)) || {}; } catch (e) { return {}; } })();
-const bewaarMeta = () => { try { localStorage.setItem(META_KEY, JSON.stringify(_meta)); } catch (e) {} };
+const SYNCBACKUP_KEY = STORE_KEY + '_syncbackups';
+const NULLVER = '#geen-tijdstip';           // rij bestaat, maar updated_at is leeg
+const NIET_OVERGENOMEN = '#niet-overgenomen';
+const verVan = (row) => row ? (row.updated_at == null ? NULLVER : String(row.updated_at)) : null;
+
+class SyncFout extends Error {
+  constructor(soort, rij, detail) {
+    super(soort + (rij ? ' (' + rij + ')' : '') + (detail ? ': ' + detail : ''));
+    this.soort = soort; this.rij = rij || null;
+  }
+  get permanent() { return ['krimp', 'geweigerd', 'toegang', 'te-groot'].includes(this.soort); }
+}
+
+// _meta[id] = {ver, h, pend?, kapot?}: ver = updated_at zoals de cloud hem het laatst had,
+// h = hash van onze stand op dat moment, pend = hash van wat we net verstuurd hebben
+function leesMeta() {
+  try {
+    const m = JSON.parse(localStorage.getItem(META_KEY));
+    if (!m || typeof m !== 'object' || Array.isArray(m)) return {};
+    const uit = {};
+    for (const id of SYNC_IDS) {
+      const r = m[id];
+      if (r && typeof r === 'object' && (r.ver === null || typeof r.ver === 'string') && typeof r.h === 'string') {
+        uit[id] = {ver: r.ver, h: r.h};
+        if (typeof r.pend === 'string') uit[id].pend = r.pend;
+        if (r.kapot === true) uit[id].kapot = true;
+      }
+    }
+    if (typeof m.basisConfig === 'string') uit.basisConfig = m.basisConfig;
+    if (typeof m.melding === 'string') uit.melding = m.melding;
+    return uit;
+  } catch (e) { return {}; }
+}
+let _meta = leesMeta();
+function bewaarMeta() {
+  if (!bewaarLokaal()) return false;       // meta nooit nieuwer laten zijn dan de lokale kopie
+  try { localStorage.setItem(META_KEY, JSON.stringify(_meta)); return true; } catch (e) { _lokaalVol = true; return false; }
+}
 let _cloudReady = false;           // true zodra de eerste lading GELUKT is
 let _syncBusy = false, _syncAgain = false, _syncT = null, _retryT = null, _retryN = 0;
-let _syncFout = null;              // tekst van de laatste fout, of null
+let _syncFout = null;              // SyncFout van de laatste ronde, of null
 let _laadFout = false;             // eerste lading mislukt
-let _verdacht = null;              // {ver, payload}: cloud lijkt veel kleiner dan dit toestel
-let _melding = null;               // informatiebanner (bijv. 'iemand was je voor')
+let _verdacht = null;              // {ver, payload}: cloud heeft veel minder dan dit toestel
+let _weigering = {};               // id → {h, tot, fout}: deze stand is door de database geweigerd
+let _melding = _meta.melding || null;   // informatiemelding (blijft bewaard tot iemand op OK tikt)
 let _bezig = false;
+let _laatsteRonde = 0, _aanraking = Date.now();
+function zetMelding(tekst) {
+  _melding = tekst || null;
+  if (_melding) _meta.melding = _melding; else delete _meta.melding;
+  bewaarMeta();
+}
 
 function hash53(s) {
   let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
@@ -766,38 +824,168 @@ const heeftOnverzonden = () => SYNC_IDS.some(id => _meta[id] && hashLokaal(id) !
 function syncHeaders(extra) {
   return Object.assign({'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json'}, extra || {});
 }
+// fetch met een harde tijdslimiet die ook het lezen van het antwoord dekt
+// (ook als de browser het afbreken van een half binnengekomen antwoord niet goed ondersteunt)
 async function fetchT(url, opts, ms) {
   const ctl = new AbortController();
-  const t = setTimeout(() => ctl.abort(), ms || 8000);
-  try { return await fetch(url, Object.assign({cache: 'no-store'}, opts, {signal: ctl.signal})); }
-  catch (e) { throw new Error(e && e.name === 'AbortError' ? 'time-out' : 'geen verbinding'); }
+  let t;
+  const klok = new Promise((_, nee) => { t = setTimeout(() => { try { ctl.abort(); } catch (e) {} nee(new SyncFout('time-out')); }, ms || 8000); });
+  const werk = (async () => {
+    const res = await fetch(url, Object.assign({cache: 'no-store'}, opts, {signal: ctl.signal}));
+    const tekst = await res.text();
+    return {ok: res.ok, status: res.status, tekst};
+  })();
+  try { return await Promise.race([werk, klok]); }
+  catch (e) { if (e instanceof SyncFout) throw e; throw new SyncFout(e && e.name === 'AbortError' ? 'time-out' : 'geen-verbinding'); }
   finally { clearTimeout(t); }
 }
+function httpFout(res, id) {
+  const t = res.tekst || '', s = res.status;
+  if (/history_shrink/i.test(t)) return new SyncFout('krimp', id);
+  if (s === 401 || s === 403) return new SyncFout('toegang', id, 'HTTP ' + s);
+  if (s === 413) return new SyncFout('te-groot', id, 'HTTP ' + s);
+  if (s >= 400 && s < 500 && s !== 408 && s !== 429) return new SyncFout('geweigerd', id, 'HTTP ' + s);
+  return new SyncFout('server', id, 'HTTP ' + s);
+}
 
-// cloud-rij → {people,history} / {config} / {audit}; null = rij bestaat niet; false = rij is onleesbaar
+// ---- controle van wat er uit de cloud komt ----
+const VEILIG_ID = /^[\w-]{1,80}$/;
+const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
+const getal = (x) => { const n = Number(x); return Number.isFinite(n) ? n : 0; };
+function kopie(x) { const o = {}; for (const k of Object.keys(x)) if (k !== '__proto__') o[k] = x[k]; return o; }
+// Absurd diep geneste of enorme structuren weigeren (zonder zelf diep te recursen)
+function teDiep(v, max) {
+  const stapel = [[v, 0]];
+  let n = 0;
+  while (stapel.length) {
+    const [x, d] = stapel.pop();
+    if (!x || typeof x !== 'object') continue;
+    if (d > max || ++n > 300000) return true;
+    for (const k in x) { const y = x[k]; if (y && typeof y === 'object') stapel.push([y, d + 1]); }
+  }
+  return false;
+}
+// Instellingen: alleen eenvoudige waarden, bekende velden met het juiste type (PIN altijd tekst)
+function schoonConfig(c) {
+  const uit = {};
+  for (const k of Object.keys(c)) {
+    if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
+    const v = c[k];
+    if (v !== null && typeof v === 'object') continue;
+    uit[k] = v;
+  }
+  for (const k of Object.keys(CONFIG_DEFAULTS)) {
+    const d = CONFIG_DEFAULTS[k], v = uit[k];
+    if (v === undefined || typeof v === typeof d) continue;
+    if (typeof d === 'string') uit[k] = v === null ? d : String(v);
+    else if (typeof d === 'number') { const n = Number(v); uit[k] = Number.isFinite(n) ? n : d; }
+    else uit[k] = v === 'true' ? true : v === 'false' ? false : d;
+  }
+  return Object.assign({}, CONFIG_DEFAULTS, uit);
+}
+// cloud-rij → {people,history} / {config} / {audit}; null = rij bestaat niet; false = rij is onbruikbaar
 function rijPayload(id, row) {
   if (!row) return null;
-  if (id === 'main') return (Array.isArray(row.people) && (row.history == null || Array.isArray(row.history))) ? {people: row.people, history: row.history || []} : false;
-  if (id === 'config') return (row.people && typeof row.people === 'object' && !Array.isArray(row.people)) ? {config: Object.assign({}, CONFIG_DEFAULTS, row.people)} : false;
-  return Array.isArray(row.history) ? {audit: row.history} : false;
+  if (teDiep(row.people, 12) || teDiep(row.history, 12)) return false;
+  if (id === 'main') {
+    if (!Array.isArray(row.people) || !(row.history == null || Array.isArray(row.history))) return false;
+    const ppl = [], hist = [];
+    for (const x of row.people) {
+      if (x == null) continue;
+      if (!isObj(x) || typeof x.id !== 'string' || !VEILIG_ID.test(x.id)) return false;
+      const p = kopie(x);
+      p.name = typeof x.name === 'string' ? x.name : String(x.name ?? '');
+      p.counter = getal(x.counter); p.cooked = getal(x.cooked); p.diensten = getal(x.diensten);
+      ppl.push(p);
+    }
+    for (const x of row.history || []) {
+      if (x == null) continue;
+      if (!isObj(x)) return false;
+      const h = kopie(x);
+      if (!Array.isArray(h.aanwezigenIds)) h.aanwezigenIds = [];
+      if (!Array.isArray(h.aanwezigen)) h.aanwezigen = [];
+      hist.push(h);
+    }
+    return {people: ppl, history: hist};
+  }
+  if (id === 'config') return isObj(row.people) ? {config: schoonConfig(row.people)} : false;
+  if (!Array.isArray(row.history)) return false;
+  return {audit: row.history.filter(isObj).map(x => {
+    const a = kopie(x);
+    a.ts = getal(a.ts); a.type = String(a.type ?? '').replace(/[^\w-]/g, ''); a.tekst = String(a.tekst ?? '');
+    return a;
+  })};
 }
 function neemOver(id, p) {
-  if (id === 'main') { people = p.people; history = p.history; }
+  if (id === 'main') {
+    people = p.people; history = p.history;
+    const ids = new Set(people.map(x => x.id));
+    for (const pid of Array.from(present)) if (!ids.has(pid)) { present.delete(pid); delete cooksThisShift[pid]; }
+    if (selectedKokId && !ids.has(selectedKokId)) selectedKokId = null;
+  }
   else if (id === 'config') { config = p.config; }
   else { auditLog = p.audit; }
 }
 function leegDeel(id) { return id === 'main' ? {people: [], history: []} : id === 'config' ? {config: {}} : {audit: []}; }
-// Is de cloud ineens veel kleiner dan wat dit toestel heeft? (leeggemaakt, of een heel oud exemplaar)
-function verdachtKleiner(p) {
-  if (!p.people) return false;
-  const lp = people.length, lh = history.length;
-  return (lp > 0 && p.people.length === 0) ||
-    (lp >= 5 && p.people.length < lp * 0.5) ||
-    (lh >= 10 && p.history.length < lh * 0.5);
+// Wat heeft dit toestel dat de cloud niet (meer) heeft? Collega's op id, Historie-regels op tijdstempel.
+function watMistDeCloud(p) {
+  const ids = new Set(p.people.map(x => x.id));
+  const tss = new Set(p.history.map(x => x.ts));
+  return {
+    personen: people.filter(x => x && !ids.has(x.id)).length,
+    regels: history.filter(x => x && !x._deleted && !tss.has(x.ts)).length,
+  };
 }
+// Heeft de cloud ineens veel minder dan dit toestel? (leeggemaakt, of een heel oud exemplaar)
+function verdachtKleiner(p) {
+  const lp = people.length, lh = history.filter(x => x && !x._deleted).length;
+  const mist = watMistDeCloud(p);
+  return (lp > 0 && p.people.length === 0) ||
+    (lp >= 3 && mist.personen / lp > 0.34) ||
+    (lh >= 5 && mist.regels / lh > 0.34);
+}
+function mistTekst(mist) {
+  const d = [];
+  if (mist.personen) d.push(mist.personen === 1 ? '1 collega' : mist.personen + " collega's");
+  if (mist.regels) d.push(mist.regels === 1 ? '1 regel uit de Historie' : mist.regels + ' regels uit de Historie');
+  return d.join(' en ');
+}
+
+// ---- backups op dit toestel ----
+// Gewone backups (na elke dienst) en veiligheidskopieën van de synchronisatie staan apart,
+// zodat het een het ander niet wegdrukt. Samen blijven ze binnen een vast budget.
+const BACKUP_BUDGET = 1800000;     // tekens; localStorage heeft er ongeveer 5 miljoen
+function leesBackups(sleutel) {
+  try { const b = JSON.parse(localStorage.getItem(sleutel) || '[]'); return Array.isArray(b) ? b.filter(x => x && typeof x.data === 'string') : []; }
+  catch (e) { return []; }
+}
+function schrijfBackups(gewoon, sync) {
+  const maat = () => JSON.stringify(gewoon).length + JSON.stringify(sync).length;
+  while (maat() > BACKUP_BUDGET && (gewoon.length > 1 || sync.length > 1)) { if (gewoon.length > 1) gewoon.pop(); else sync.pop(); }
+  for (;;) {
+    try {
+      localStorage.setItem(STORE_KEY + '_backups', JSON.stringify(gewoon));
+      localStorage.setItem(SYNCBACKUP_KEY, JSON.stringify(sync));
+      return true;
+    } catch (e) {
+      if (gewoon.length > 1) gewoon.pop(); else if (sync.length > 1) sync.pop(); else return false;
+    }
+  }
+}
+function bewaarBackup(data, label) {
+  const tekst = JSON.stringify({people: data.people, history: data.history});
+  const gewoon = leesBackups(STORE_KEY + '_backups'), sync = leesBackups(SYNCBACKUP_KEY);
+  const lijst = label ? sync : gewoon;
+  if (lijst.length && lijst[0].data === tekst) return true;     // precies deze stand staat er al
+  lijst.unshift({ts: Date.now(), data: tekst, label: label || ''});
+  lijst.splice(5);
+  return schrijfBackups(gewoon, sync);
+}
+function saveBackup(label) { return bewaarBackup({people, history}, label); }
+// true = bewaard, null = niets te bewaren (leeg toestel), false = mislukt (geheugen vol)
 function bewaarLokaalAlsBackup(label) {
-  if (!people.length && !history.length) return;
-  saveBackup(label);
+  if (!people.length && !history.length) return null;
+  return saveBackup(label);
 }
 function merge3Config(lokaal, remote, basis) {
   const uit = {};
@@ -806,14 +994,19 @@ function merge3Config(lokaal, remote, basis) {
     const w = gewijzigd ? lokaal[k] : remote[k];
     if (w !== undefined) uit[k] = w;
   }
-  return Object.assign({}, CONFIG_DEFAULTS, uit);
+  return schoonConfig(uit);
 }
 function mergeAudit(a, b) {
   const kaart = new Map();
-  for (const x of a.concat(b)) { if (x && typeof x === 'object') kaart.set(x.ts + '|' + x.type + '|' + x.tekst, x); }
+  for (const x of a.concat(b)) { if (isObj(x)) kaart.set(x.ts + '|' + x.type + '|' + x.tekst, x); }
   return Array.from(kaart.values()).sort((x, y) => (y.ts || 0) - (x.ts || 0)).slice(0, 300);
 }
+function basisConfig() {
+  if (!_meta.basisConfig) return null;
+  try { const b = JSON.parse(_meta.basisConfig); return isObj(b) ? b : null; } catch (e) { return null; }
+}
 const overlayOpen = () => !!document.querySelector('.overlay.show');
+function veiligRender() { try { render(); } catch (e) { console.error('Tekenen mislukt:', e); } }
 
 // Zet een cloud-rij naast onze stand en beslis: niets doen, overnemen, samenvoegen of vragen.
 // Geeft true terug als het scherm opnieuw getekend moet worden.
@@ -821,161 +1014,213 @@ function verwerkRij(id, row) {
   if (id === 'main') _verdacht = null;
   const p = rijPayload(id, row);
   const m = _meta[id];
-  const remoteVer = row ? row.updated_at : null;
+  const remoteVer = verVan(row);
   if (p === null) {                                   // rij bestaat niet in de cloud
     if (m && m.ver != null) addAuditEntry('sync_waarschuwing', `Cloud-rij '${id}' ontbrak; hersteld vanaf dit toestel`);
     _meta[id] = {ver: null, h: m && m.ver != null ? '' : hash53(serPart(id, leegDeel(id)))};
     return false;
   }
-  if (p === false) {                                  // rij is onleesbaar: laten overschrijven door dit toestel
-    addAuditEntry('sync_waarschuwing', `Cloud-rij '${id}' was onleesbaar; hersteld vanaf dit toestel`);
+  if (p === false) {                                  // rij is beschadigd of bevat iets vreemds
+    const heeftData = id === 'main' ? (people.length > 0 || history.length > 0)
+      : id === 'config' ? stable(config) !== stable(CONFIG_DEFAULTS) : auditLog.length > 0;
+    if (!m || !heeftData) {
+      // Eerste keer op dit toestel, of dit toestel heeft zelf niets: niet overschrijven, wel melden
+      _meta[id] = {ver: remoteVer, h: m ? m.h : hashLokaal(id), kapot: true};
+      return false;
+    }
+    if (id === 'main') {
+      const ruw = {people: Array.isArray(row.people) ? row.people.filter(isObj) : [], history: Array.isArray(row.history) ? row.history.filter(isObj) : []};
+      try { if (JSON.stringify(ruw).length < 500000) bewaarBackup(ruw, 'Beschadigde cloud-gegevens (ter controle, niet terugzetten)'); } catch (e) {}
+    }
+    addAuditEntry('sync_waarschuwing', `Cloud-rij '${id}' was beschadigd; hersteld vanaf dit toestel`);
     _meta[id] = {ver: remoteVer, h: ''};
     return false;
   }
   const remoteH = hash53(serPart(id, p));
   const lokaalH = hashLokaal(id);
-  const basisConfig = _meta.basisConfig ? (() => { try { return JSON.parse(_meta.basisConfig); } catch (e) { return null; } })() : null;
   const nieuweMeta = () => { _meta[id] = {ver: remoteVer, h: remoteH}; if (id === 'config') _meta.basisConfig = JSON.stringify(p.config); };
   if (lokaalH === remoteH) { nieuweMeta(); return false; }   // zelfde inhoud: alleen versie bijwerken
-  const eerste = !m;
+  const eerste = !m || m.ver === NIET_OVERGENOMEN;
+  if (!eerste && remoteVer !== m.ver && (remoteH === m.h || remoteH === m.pend)) {
+    // Alleen het tijdstempel is nieuw: een oude app-versie schreef dezelfde inhoud opnieuw weg,
+    // of ons eigen antwoord ging verloren. Geen botsing; eigen wijzigingen gaan zo alsnog mee.
+    nieuweMeta(); return false;
+  }
   const vuil = !eerste && lokaalH !== m.h;
   const veranderd = eerste || remoteVer !== m.ver;
-  if (!vuil && !veranderd) return false;
-  if (vuil && !veranderd) return false;               // alleen wij hebben iets: wordt zo geschreven
-  // Vanaf hier is de cloud veranderd.
+  if (!veranderd) return false;                       // alleen wij hebben iets: wordt zo geschreven
+  // Vanaf hier is de cloud inhoudelijk veranderd.
   if (id === 'main' && verdachtKleiner(p)) {
     _verdacht = {ver: remoteVer, payload: p};
-    if (!m) _meta[id] = {ver: '#niet-overgenomen', h: hash53('#')};   // zodat de rest van de code een meta-regel vindt; schrijven blijft geblokkeerd
+    if (!m) _meta[id] = {ver: NIET_OVERGENOMEN, h: hash53('#')};   // schrijven blijft geblokkeerd tot er gekozen is
     return false;
   }
-  if (!vuil) {                                         // wij hadden niets openstaan: gewoon overnemen
-    if (eerste && id === 'main') bewaarLokaalAlsBackup('Voor synchronisatie');
+  if (!vuil) {                                         // wij hadden niets openstaan: overnemen
+    if (id === 'main') {
+      const mist = watMistDeCloud(p);
+      if (eerste || mist.personen || mist.regels) {
+        const ok = bewaarLokaalAlsBackup(eerste ? 'Stand van dit toestel vóór de eerste synchronisatie' : 'Stand van dit toestel vóór overnemen van de cloud');
+        if (ok === false) throw new SyncFout('vol', id);
+        if (mist.personen || mist.regels) zetMelding(`De cloud mist ${mistTekst(mist)} die dit toestel nog wel had. Dat gebeurt als iemand iets verwijdert of een oude versie van de app gebruikt. Jouw vorige stand staat als backup in Beheer.`);
+      }
+    }
+    if (id === 'audit' && eerste) { auditLog = mergeAudit(auditLog, p.audit); nieuweMeta(); return true; }
     neemOver(id, p); nieuweMeta();
     return true;
   }
   // Botsing: wij hebben niet-verzonden wijzigingen én de cloud is intussen veranderd
-  if (id === 'config') { config = merge3Config(config, p.config, basisConfig); nieuweMeta(); return true; }
+  if (id === 'config') { config = merge3Config(config, p.config, basisConfig()); nieuweMeta(); return true; }
   if (id === 'audit') { auditLog = mergeAudit(auditLog, p.audit); nieuweMeta(); return true; }
-  bewaarLokaalAlsBackup('Niet-verzonden wijzigingen (iemand was je voor)');
+  if (bewaarLokaalAlsBackup('Jouw niet-opgeslagen wijziging (iemand anders was eerder)') === false) throw new SyncFout('vol', id);
   neemOver(id, p); nieuweMeta();
   addAuditEntry('sync_waarschuwing', 'Iemand anders had intussen gewijzigd; de eigen niet-verzonden wijzigingen staan als backup in Beheer');
-  _melding = 'Iemand anders heeft net iets gewijzigd. Je scherm is bijgewerkt: controleer het en doe je actie zo nodig opnieuw. Wat je zelf net deed staat als backup in Beheer.';
+  zetMelding('Iemand anders heeft net iets gewijzigd, daarom is jouw laatste wijziging niet opgeslagen. Je scherm toont nu de nieuwste stand: controleer die en doe je wijziging zo nodig opnieuw. Wat je zelf deed staat als backup in Beheer.');
+  toast('Iemand anders was je net voor. Controleer de lijst.', 5000);
   return true;
 }
 
-async function schrijfRij(id) {
+async function schrijfRij(id, h) {
   const m = _meta[id];
-  const h = hashLokaal(id);
-  const stempel = new Date().toISOString();
   const deel = id === 'main' ? {people, history} : id === 'config' ? {people: config, history: []} : {people: [], history: auditLog};
-  const obj = Object.assign({}, deel, {updated_at: stempel});
-  let res;
-  if (m.ver == null) {
-    const body = JSON.stringify(Object.assign({id}, obj));
-    res = await fetchT(`${SYNC_URL}?select=id,updated_at`, {method: 'POST', keepalive: body.length < 60000,
-      headers: syncHeaders({'Prefer': 'resolution=ignore-duplicates,return=representation'}), body});
-  } else {
-    const body = JSON.stringify(obj);
-    res = await fetchT(`${SYNC_URL}?id=eq.${id}&updated_at=eq.${encodeURIComponent(m.ver)}&select=id,updated_at`, {method: 'PATCH', keepalive: body.length < 60000,
-      headers: syncHeaders({'Prefer': 'return=representation'}), body});
+  const basis = id === 'config' ? JSON.stringify(Object.assign({}, CONFIG_DEFAULTS, config)) : null;
+  const stempel = new Date().toISOString();
+  const nieuw = m.ver == null;
+  const body = JSON.stringify(nieuw ? Object.assign({id}, deel, {updated_at: stempel}) : Object.assign({}, deel, {updated_at: stempel}));
+  _meta[id] = Object.assign({}, m, {pend: h}); bewaarMeta();
+  const filter = m.ver === NULLVER ? 'is.null' : 'eq.' + encodeURIComponent(m.ver);
+  const url = nieuw ? `${SYNC_URL}?select=id,updated_at` : `${SYNC_URL}?id=eq.${id}&updated_at=${filter}&select=id,updated_at`;
+  const res = await fetchT(url, {method: nieuw ? 'POST' : 'PATCH', keepalive: body.length < 20000, body,
+    headers: syncHeaders({'Prefer': nieuw ? 'resolution=ignore-duplicates,return=representation' : 'return=representation'})},
+    8000 + Math.ceil(body.length / 20));
+  if (!res.ok) throw httpFout(res, id);
+  let uit; try { uit = JSON.parse(res.tekst); } catch (e) { throw new SyncFout('antwoord', id); }
+  if (!Array.isArray(uit) || !uit.length) {
+    // Niets geschreven. Was iemand ons voor, of weigerde de database het?
+    const r = (await haalRijen([id], 'id,people,history,updated_at', 30000))[id] || null;
+    if (verVan(r) !== m.ver) return 'botsing';
+    const pl = rijPayload(id, r);
+    if (pl && hash53(serPart(id, pl)) === h) { _meta[id] = {ver: m.ver, h}; if (basis) _meta.basisConfig = basis; bewaarMeta(); return 'ok'; }
+    throw new SyncFout('geweigerd', id);
   }
-  if (!res.ok) {
-    let tekst = ''; try { tekst = (await res.text()).slice(0, 300); } catch (e) {}
-    if (/history_shrink/i.test(tekst)) throw new Error('de database weigert een kortere geschiedenis (dat gebeurt bij een backup herstellen)');
-    throw new Error(`opslaan (${id}): HTTP ${res.status}`);
-  }
-  const uit = await res.json();
-  if (!Array.isArray(uit) || !uit.length) return 'botsing';   // iemand was ons voor
-  let ver = uit[0] && uit[0].updated_at;
-  if (!ver) { const per = await haalRijen([id], 'id,updated_at'); ver = per[id] && per[id].updated_at; }   // antwoord zonder tijdstempel: apart opvragen
-  if (!ver) throw new Error(`opslaan (${id}): geen versie terug`);
+  let ver = isObj(uit[0]) && 'updated_at' in uit[0] ? verVan(uit[0]) : null;
+  if (!ver) ver = verVan((await haalRijen([id], 'id,updated_at'))[id]);   // antwoord zonder tijdstempel: apart opvragen
+  if (!ver) throw new SyncFout('antwoord', id);
   _meta[id] = {ver, h};
-  if (id === 'config') _meta.basisConfig = JSON.stringify(Object.assign({}, CONFIG_DEFAULTS, config));
+  if (basis) _meta.basisConfig = basis;
+  delete _weigering[id];
   bewaarMeta();
   return 'ok';
 }
 
-async function haalRijen(ids, velden) {
-  const res = await fetchT(`${SYNC_URL}?id=in.(${ids.join(',')})&select=${velden}`, {headers: syncHeaders()});
-  if (!res.ok) throw new Error('lezen: HTTP ' + res.status);
-  const rows = await res.json();
-  if (!Array.isArray(rows)) throw new Error('lezen: onverwacht antwoord');
+async function haalRijen(ids, velden, ms) {
+  const res = await fetchT(`${SYNC_URL}?id=in.(${ids.join(',')})&select=${velden}`, {headers: syncHeaders()}, ms || 8000);
+  if (!res.ok) throw httpFout(res, null);
+  let rows; try { rows = JSON.parse(res.tekst); } catch (e) { throw new SyncFout('antwoord'); }
+  if (!Array.isArray(rows)) throw new SyncFout('antwoord');
   const per = {};
-  rows.forEach(r => { if (r && SYNC_IDS.includes(r.id)) per[r.id] = r; });
+  rows.forEach(r => { if (isObj(r) && SYNC_IDS.includes(r.id)) per[r.id] = r; });
   return per;
 }
 
 async function eersteLading() {
-  const per = await haalRijen(SYNC_IDS, 'id,people,history,updated_at');
-  for (const id of SYNC_IDS) verwerkRij(id, per[id] || null);
+  let ids = SYNC_IDS;
+  // Alles al eens gesynchroniseerd? Dan eerst alleen de versies: ongewijzigde rijen hoeven niet opnieuw binnen.
+  if (SYNC_IDS.every(id => _meta[id] && _meta[id].ver != null && _meta[id].ver !== NIET_OVERGENOMEN && !_meta[id].kapot)) {
+    const vers = await haalRijen(SYNC_IDS, 'id,updated_at');
+    ids = SYNC_IDS.filter(id => verVan(vers[id]) !== _meta[id].ver);
+  }
+  const per = ids.length ? await haalRijen(ids, 'id,people,history,updated_at', 30000) : {};
+  for (const id of ids) verwerkRij(id, per[id] || null);
   bewaarMeta();
-  _cloudReady = true; _laadFout = false;
+  _cloudReady = true; _laadFout = false; _laatsteRonde = Date.now();
   toegangsknop(true);
   updateHeader();
-  try { localStorage.setItem(STORE_KEY, JSON.stringify({people, history, auditLog, config})); } catch (e) {}
-  render();
+  veiligRender();
 }
 
 // Een ronde: versies bekijken, veranderde rijen binnenhalen, eigen wijzigingen wegschrijven.
+// snel = zonder eerst te kijken (bij wegschakelen/sluiten); de versiecontrole bij het schrijven blijft.
 // Geeft true terug als er een botsing was en het meteen opnieuw moet.
-async function synchroniseer() {
-  const vers = await haalRijen(SYNC_IDS, 'id,updated_at');
-  const halen = SYNC_IDS.filter(id => {
-    const rv = (vers[id] && vers[id].updated_at) || null;
-    return rv !== _meta[id].ver && !(id === 'main' && _verdacht && _verdacht.ver === rv);
-  });
+async function synchroniseer(snel) {
+  let halen = [];
+  if (!snel) {
+    const vers = await haalRijen(SYNC_IDS, 'id,updated_at');
+    halen = SYNC_IDS.filter(id => {
+      const rv = verVan(vers[id]);
+      return rv !== _meta[id].ver && !(id === 'main' && _verdacht && _verdacht.ver === rv);
+    });
+  }
   let uitstel = [];
   if (halen.length) {
-    if (overlayOpen()) { uitstel = halen; }              // niet midden in een open venster het scherm onder iemand vandaan halen
+    if (overlayOpen()) uitstel = halen;                // niet midden in een open venster het scherm onder iemand vandaan halen
     else {
-      const per = await haalRijen(halen, 'id,people,history,updated_at');
-      let teken = false;
-      for (const id of halen) teken = verwerkRij(id, per[id] || null) || teken;
-      bewaarMeta();
-      if (teken) { try { localStorage.setItem(STORE_KEY, JSON.stringify({people, history, auditLog, config})); } catch (e) {} updateHeader(); render(); }
+      const per = await haalRijen(halen, 'id,people,history,updated_at', 30000);
+      if (overlayOpen()) uitstel = halen;              // venster ging open terwijl we aan het ophalen waren
+      else {
+        let teken = false;
+        for (const id of halen) teken = verwerkRij(id, per[id] || null) || teken;
+        bewaarMeta();
+        if (teken) { updateHeader(); veiligRender(); }
+      }
     }
   }
-  let botsing = false;
+  let botsing = false, eersteFout = null;
   for (const id of SYNC_IDS) {
     if (uitstel.includes(id)) continue;
     if (id === 'main' && _verdacht) continue;
-    if (hashLokaal(id) === _meta[id].h) continue;
-    if (await schrijfRij(id) === 'botsing') botsing = true;
+    if (_meta[id].kapot) continue;
+    const h = hashLokaal(id);
+    if (h === _meta[id].h) continue;
+    const w = _weigering[id];
+    if (w && w.h === h && Date.now() < w.tot) { eersteFout = eersteFout || w.fout; continue; }   // niet elke minuut opnieuw versturen
+    try { if (await schrijfRij(id, h) === 'botsing') botsing = true; }
+    catch (e) {                                         // één rij die faalt houdt de andere niet tegen
+      if (e && e.permanent) _weigering[id] = {h, tot: Date.now() + 600000, fout: e};
+      eersteFout = eersteFout || e;
+    }
   }
-  if (uitstel.length) syncSoon(4000);
+  if (uitstel.length) syncSoon(4000, {});            // straks opnieuw kijken (niet 'stil': er moet nog iets binnengehaald worden)
+  else if (!snel) _laatsteRonde = Date.now();
+  if (eersteFout) throw eersteFout;
   return botsing;
 }
 
-function syncSoon(ms) { clearTimeout(_syncT); _syncT = setTimeout(syncNow, ms == null ? 800 : ms); }
-async function syncNow() {
+function syncSoon(ms, opt) { clearTimeout(_syncT); _syncT = setTimeout(() => syncNow(opt || {stil: true}), ms == null ? 800 : ms); }
+async function syncNow(opt) {
+  opt = opt || {};
   clearTimeout(_syncT);
   if (_syncBusy) { _syncAgain = true; return; }
+  // Na een gewone weergave (tabwissel): geen netwerk als er niets te versturen is en we net gekeken hebben
+  if (opt.stil && _cloudReady && !_syncFout && Date.now() - _laatsteRonde < 30000 && !heeftOnverzonden()) { toonSyncStatus(); return; }
   _syncBusy = true; _bezig = true;
   toonSyncStatus();
   try {
     if (!_cloudReady) await eersteLading();
     else {
       let again = true;
-      for (let i = 0; i < 3 && again; i++) again = await synchroniseer();
-      if (again) throw new Error('meerdere gelijktijdige wijzigingen');
+      for (let i = 0; i < 3 && again; i++) again = await synchroniseer(i === 0 && !!opt.snel);
+      if (again) throw new SyncFout('botsingen');
     }
     _syncFout = null; _retryN = 0; clearTimeout(_retryT);
   } catch (e) {
-    _syncFout = String(e && e.message || e);
+    _syncFout = e instanceof SyncFout ? e : new SyncFout('onbekend', null, String(e && e.message || e));
     if (!_cloudReady) { _laadFout = true; toegangsknop(false); }
-    console.warn('Synchronisatie mislukt:', _syncFout);
+    console.warn('Synchronisatie mislukt:', _syncFout.message);
     clearTimeout(_retryT);
-    _retryT = setTimeout(syncNow, [3000, 10000, 30000, 60000][Math.min(_retryN++, 3)]);
+    const wacht = _syncFout.permanent && _retryN >= 3 ? 600000 : [3000, 10000, 30000, 60000][Math.min(_retryN, 3)];
+    _retryN++;
+    _retryT = setTimeout(syncNow, wacht);
   } finally {
     _syncBusy = false; _bezig = false;
     toonSyncStatus();
     if (_syncAgain) { _syncAgain = false; syncSoon(300); }
   }
 }
+function syncOpnieuw() { _weigering = {}; _retryN = 0; syncNow(); }
 
 function geladen() {
   if (_cloudReady) return true;
-  toast(_laadFout ? 'Geen verbinding met de cloud: wijzigen kan pas als het laden lukt.' : 'Even wachten: de gegevens worden nog geladen…', 3200);
+  toast(_laadFout ? 'Geen verbinding: wijzigen kan pas als de gegevens geladen zijn.' : 'Even wachten: de gegevens worden nog geladen…', 3200);
   return false;
 }
 // Toegangsscherm: knop pas bruikbaar als de instellingen (PIN) uit de cloud binnen zijn
@@ -986,62 +1231,150 @@ function toegangsknop(klaar) {
   else { b.textContent = 'Geen verbinding…'; b.disabled = true; b.style.opacity = '0.5'; b.style.cursor = 'default'; }
 }
 
+const aantalTekst = (pp, hh) => `${pp.length} ${pp.length === 1 ? 'collega' : "collega's"}, ${hh.filter(x => x && !x._deleted).length} regels Historie`;
 function verdachtKiezen(keuze) {
   if (!_verdacht) return;
-  const v = _verdacht; _verdacht = null;
-  if (keuze === 'dit') {                      // dit toestel is de waarheid: cloud overschrijven
+  const v = _verdacht;
+  const cloudTxt = aantalTekst(v.payload.people, v.payload.history), ditTxt = aantalTekst(people, history);
+  if (keuze === 'dit') {
+    if (!confirm(`De cloud (${cloudTxt}) wordt overschreven met de gegevens van dit toestel (${ditTxt}).\n\nDe huidige cloud-versie wordt eerst als backup op dit toestel bewaard. Alleen doen als je zeker weet dat dit toestel de goede lijst heeft. Doorgaan?`)) return;
+    if (bewaarBackup(v.payload, 'Cloud-versie vóór overschrijven door dit toestel') === false) { toast('Kon geen backup maken (geheugen vol). Er is niets veranderd.', 4000); return; }
+    // De Historie mag in de cloud niet korter worden: regels die alleen in de cloud staan gaan als 'verwijderd' mee
+    const tss = new Set(history.map(x => x && x.ts));
+    const extra = v.payload.history.filter(x => !tss.has(x.ts)).map(x => Object.assign({}, x, {_deleted: true}));
+    if (extra.length) history = history.concat(extra);
+    _verdacht = null;
     _meta.main = {ver: v.ver, h: ''};
-    addAuditEntry('sync_waarschuwing', 'Cloud leek leeggemaakt of verouderd; dit toestel heeft de cloud hersteld');
-  } else {                                    // cloud is de waarheid
-    bewaarLokaalAlsBackup('Voor overnemen van kleinere cloud');
+    addAuditEntry('sync_waarschuwing', `De cloud had veel minder gegevens (${cloudTxt}); dit toestel (${ditTxt}) heeft de cloud hersteld`);
+  } else {
+    if (!confirm(`De gegevens van dit toestel (${ditTxt}) worden vervangen door die uit de cloud (${cloudTxt}).\n\nDe stand van dit toestel wordt eerst als backup bewaard. Doorgaan?`)) return;
+    if (bewaarLokaalAlsBackup('Stand van dit toestel vóór overnemen van de kleinere cloud') === false) { toast('Kon geen backup maken (geheugen vol). Er is niets veranderd.', 4000); return; }
+    _verdacht = null;
     neemOver('main', v.payload);
     _meta.main = {ver: v.ver, h: hash53(serPart('main', v.payload))};
-    render();
+    veiligRender();
   }
   bewaarMeta(); syncSoon(100); toonSyncStatus();
 }
-function syncKlik() {
-  toast(statusTekst(), 2600);
+// Uitweg als de database een wijziging blijft weigeren: de cloud-versie gebruiken (eigen stand eerst als backup)
+async function cloudGebruiken(zonderBackup) {
+  const id = (_syncFout && _syncFout.rij) || 'main';
+  if (_syncBusy) { toast('Even wachten, er wordt nog gesynchroniseerd…'); return; }
+  if (!confirm(zonderBackup
+    ? 'Het geheugen van dit toestel is vol, dus er kan GEEN backup gemaakt worden. De gegevens van dit toestel worden vervangen door die uit de cloud; wat alleen op dit toestel stond gaat verloren. Doorgaan?'
+    : 'De gegevens van dit toestel worden vervangen door die uit de cloud. Jouw huidige stand wordt eerst als backup bewaard (Beheer). Doorgaan?')) return;
+  _syncBusy = true;
+  try {
+    const r = (await haalRijen([id], 'id,people,history,updated_at', 30000))[id] || null;
+    const p = rijPayload(id, r);
+    if (!p) { toast('De cloud-gegevens zijn niet bruikbaar; er is niets veranderd.', 4000); return; }
+    if (id === 'main' && !zonderBackup && bewaarLokaalAlsBackup('Stand van dit toestel vóór overnemen van de cloud (na weigering)') === false) {
+      toast('Kon geen backup maken (geheugen vol). Er is niets veranderd.', 4000); return;
+    }
+    neemOver(id, p);
+    _meta[id] = {ver: verVan(r), h: hash53(serPart(id, p))};
+    if (id === 'config') _meta.basisConfig = JSON.stringify(p.config);
+    delete _weigering[id];
+    _syncFout = null; _retryN = 0;
+    bewaarMeta(); updateHeader(); veiligRender();
+    toast('De gegevens uit de cloud worden nu gebruikt', 3000);
+  } catch (e) { toast('Lukt nu niet: ' + foutUitleg(e), 4000); }
+  finally { _syncBusy = false; toonSyncStatus(); }
   syncNow();
 }
+function ruimBackupsOp() {
+  if (!confirm('Alle backups op dit toestel verwijderen, behalve de nieuwste van elke soort? Dat maakt geheugen vrij.')) return;
+  const g = leesBackups(STORE_KEY + '_backups').slice(0, 1), s = leesBackups(SYNCBACKUP_KEY).slice(0, 1);
+  try { localStorage.setItem(STORE_KEY + '_backups', JSON.stringify(g)); localStorage.setItem(SYNCBACKUP_KEY, JSON.stringify(s)); } catch (e) {}
+  bewaarMeta(); syncNow(); toonSyncStatus();
+  if (document.getElementById('manageOverlay').classList.contains('show')) doOpenManage();
+}
+function syncKlik() {
+  toast(statusTekst(), 3000);
+  syncOpnieuw();
+}
+function foutUitleg(f) {
+  const s = f && f.soort;
+  return s === 'time-out' ? 'de server reageert te traag'
+    : s === 'geen-verbinding' ? 'geen internet, of de server is niet bereikbaar'
+    : s === 'server' ? 'storing bij de server'
+    : s === 'toegang' ? 'de server weigert de toegang'
+    : s === 'krimp' ? 'de database weigert een kortere Historie'
+    : s === 'geweigerd' ? 'de database weigert deze wijziging'
+    : s === 'te-groot' ? 'de gegevens zijn te groot voor de server'
+    : s === 'vol' ? 'het geheugen van dit toestel is vol'
+    : s === 'botsingen' ? 'er werd tegelijk op meerdere toestellen gewijzigd'
+    : s === 'antwoord' ? 'onverwacht antwoord van de server'
+    : 'onbekende fout';
+}
 function statusTekst() {
-  if (_verdacht) return 'Let op: de cloud lijkt veel kleiner dan dit toestel.';
-  if (!_cloudReady) return _laadFout ? 'Laden mislukt (' + _syncFout + '). Opnieuw proberen…' : 'Gegevens laden…';
-  if (_syncFout) return 'Niet opgeslagen (' + _syncFout + '). Wijzigingen staan op dit toestel.';
+  if (_verdacht) return 'Keuze nodig: de cloud heeft veel minder gegevens dan dit toestel.';
+  if (!_cloudReady) return _laadFout ? 'Niet geladen: ' + foutUitleg(_syncFout) + '. De app probeert het opnieuw.' : 'Gegevens laden…';
+  if (_syncFout) return (heeftOnverzonden() ? 'Niet opgeslagen: ' : 'Geen verbinding: ') + foutUitleg(_syncFout) + '.';
+  if (_lokaalVol) return 'Het geheugen van dit toestel is vol.';
   if (_bezig) return 'Bezig met opslaan…';
   return heeftOnverzonden() ? 'Wijzigingen worden zo opgeslagen…' : 'Alles is opgeslagen.';
 }
 function toonSyncStatus() {
   const pil = document.getElementById('syncPil'), ban = document.getElementById('syncBanner');
   if (!pil || !ban) return;
+  const onverzonden = _cloudReady && heeftOnverzonden();
+  const kapot = SYNC_IDS.filter(id => _meta[id] && _meta[id].kapot);
   let klas = 'ok', lbl = 'Opgeslagen';
   if (!_cloudReady) { klas = _laadFout ? 'fout' : 'bezig'; lbl = _laadFout ? 'Niet geladen' : 'Laden…'; }
-  else if (_verdacht) { klas = 'fout'; lbl = 'Controleer'; }
-  else if (_syncFout) { klas = 'fout'; lbl = 'Niet opgeslagen'; }
-  else if (_bezig || heeftOnverzonden()) { klas = 'bezig'; lbl = 'Opslaan…'; }
+  else if (_verdacht) { klas = 'fout'; lbl = 'Keuze nodig'; }
+  else if (_syncFout) { klas = 'fout'; lbl = onverzonden ? 'Niet opgeslagen' : 'Geen verbinding'; }
+  else if (_lokaalVol || kapot.length) { klas = 'fout'; lbl = _lokaalVol ? 'Geheugen vol' : 'Probleem'; }
+  else if (_bezig || onverzonden) { klas = 'bezig'; lbl = 'Opslaan…'; }
+  else if (_melding) { klas = 'info'; lbl = 'Let op'; }
   pil.className = 'sync-pil ' + klas;
   pil.querySelector('.lbl').textContent = lbl;
-  pil.setAttribute('aria-label', 'Opslagstatus: ' + lbl);
-  let html = '', soort = 'fout';
+  pil.setAttribute('aria-label', 'Opslagstatus: ' + lbl + '. Tik om opnieuw te proberen.');
+  const blokken = [];
+  const knop = (tekst, actie, soort) => `<button class="btn${soort ? ' ' + soort : ''}" onclick="${actie}">${tekst}</button>`;
+  const blok = (soort, tekst, knoppen) => blokken.push(`<div class="sb-blok ${soort}"><span>${tekst}</span>${knoppen ? '<span class="sb-knoppen">' + knoppen + '</span>' : ''}</div>`);
   if (_verdacht) {
-    html = '<span><b>Let op:</b> de gegevens in de cloud zijn veel kleiner dan op dit toestel (leeggemaakt of verouderd?). Er is niets overschreven.</span>'
-      + '<span class="sb-knoppen"><button class="btn" onclick="verdachtKiezen(\'dit\')">Dit toestel terugzetten</button><button class="btn ghost" onclick="verdachtKiezen(\'cloud\')">Cloud overnemen</button></span>';
+    const v = _verdacht;
+    blok('fout', `<b>Let op:</b> de cloud heeft veel minder gegevens dan dit toestel (cloud: ${esc(aantalTekst(v.payload.people, v.payload.history))} · dit toestel: ${esc(aantalTekst(people, history))}). Er is niets overschreven. Jouw wijzigingen worden pas opgeslagen nadat je een keuze hebt gemaakt.`,
+      knop('Gegevens uit de cloud gebruiken', "verdachtKiezen('cloud')", 'primary') + knop('Mijn gegevens in de cloud zetten', "verdachtKiezen('dit')", 'ghost'));
   } else if (!_cloudReady && _laadFout) {
-    html = '<span><b>De gegevens konden niet geladen worden</b> (' + esc(_syncFout || '') + '). Je ziet de laatste kopie van dit toestel. Wijzigen kan pas als het laden lukt; we blijven het proberen.</span><span class="sb-knoppen"><button class="btn ghost" onclick="syncNow()">Opnieuw</button></span>';
+    blok('fout', `<b>Geen verbinding</b> (${esc(foutUitleg(_syncFout))}). Je ziet de laatste kopie van dit toestel. Wijzigen kan pas als de gegevens geladen zijn; de app probeert het zelf opnieuw.`, knop('Opnieuw proberen', 'syncOpnieuw()', 'ghost'));
+  } else if (_syncFout && _syncFout.soort === 'vol') {
+    blok('fout', '<b>Het geheugen van dit toestel is vol</b>, daarom kon er geen backup gemaakt worden en is de nieuwe stand uit de cloud nog niet overgenomen. Ruim oude backups op en probeer het opnieuw.',
+      knop('Oude backups opruimen', 'ruimBackupsOp()', 'primary') + knop('Opnieuw proberen', 'syncOpnieuw()', 'ghost') + knop('Cloud gebruiken zonder backup', 'cloudGebruiken(true)', 'ghost'));
+  } else if (_syncFout && _syncFout.permanent && _syncFout.soort !== 'toegang') {
+    blok('fout', `<b>Niet opgeslagen:</b> ${esc(foutUitleg(_syncFout))}${_syncFout.soort === 'krimp' ? ' (dat gebeurt na het herstellen van een oude backup)' : ''}. Gebruik de gegevens uit de cloud; jouw stand wordt eerst als backup bewaard.`,
+      knop('Gegevens uit de cloud gebruiken', 'cloudGebruiken()', 'primary') + knop('Opnieuw proberen', 'syncOpnieuw()', 'ghost'));
   } else if (_syncFout) {
-    html = '<span><b>Niet opgeslagen</b> (' + esc(_syncFout) + '). Je wijzigingen staan op dit toestel en worden opnieuw geprobeerd.</span><span class="sb-knoppen"><button class="btn ghost" onclick="syncNow()">Opnieuw</button></span>';
-  } else if (_melding) {
-    soort = 'info';
-    html = '<span>' + esc(_melding) + '</span><span class="sb-knoppen"><button class="btn ghost" onclick="_melding=null;toonSyncStatus()">OK</button></span>';
+    blok('fout', onverzonden
+      ? `<b>Niet opgeslagen</b> (${esc(foutUitleg(_syncFout))}). Je wijzigingen staan veilig op dit toestel; de app probeert het zelf opnieuw.${_syncFout.soort === 'toegang' ? ' Blijft dit zo, meld het dan aan de beheerder.' : ''}`
+      : `<b>Geen verbinding</b> (${esc(foutUitleg(_syncFout))}). Je ziet misschien niet de nieuwste stand; de app probeert het zelf opnieuw.`,
+      knop('Opnieuw proberen', 'syncOpnieuw()', 'ghost'));
   }
-  ban.className = 'sync-banner' + (html ? ' show ' + soort : '');
-  ban.innerHTML = html;
+  if (!_verdacht && kapot.length) {
+    blok('fout', '<b>De gegevens in de cloud zijn beschadigd</b> en dit toestel kan ze niet herstellen. Er is niets overschreven. Open de app op een toestel dat de lijst wel goed heeft, of meld het aan de beheerder.', '');
+  }
+  if (_lokaalVol && !(_syncFout && _syncFout.soort === 'vol')) {
+    blok('fout', '<b>Het geheugen van dit toestel is vol.</b> Wijzigingen worden misschien niet bewaard als de app sluit.', knop('Oude backups opruimen', 'ruimBackupsOp()', 'ghost'));
+  }
+  if (_melding) blok('info', esc(_melding), knop('OK', 'zetMelding(null);toonSyncStatus()', 'ghost'));
+  const html = blokken.join('');
+  const klasse = 'sync-banner' + (html ? ' show' : '');
+  if (ban.className !== klasse) ban.className = klasse;
+  if (ban._html !== html) { ban._html = html; ban.innerHTML = html; }   // alleen opnieuw tekenen als er iets veranderd is
 }
 function syncInit() {
-  document.addEventListener('visibilitychange', () => syncNow());
+  document.addEventListener('visibilitychange', () => syncNow(document.hidden ? {snel: true} : {}));
   window.addEventListener('online', () => syncNow());
-  window.addEventListener('pagehide', () => syncNow());
-  setInterval(() => { if (!document.hidden) syncNow(); }, 60000);
+  window.addEventListener('pagehide', () => syncNow({snel: true}));
+  const tik = () => { _aanraking = Date.now(); };
+  document.addEventListener('pointerdown', tik, {passive: true});
+  document.addEventListener('keydown', tik, {passive: true});
+  // Elke minuut kijken zolang er iemand met de app bezig is, anders elke 5 minuten
+  setInterval(() => {
+    if (document.hidden) return;
+    if (Date.now() - _aanraking < 300000 || Date.now() - _laatsteRonde > 290000) syncNow();
+  }, 60000);
   syncNow();
 }
 
@@ -1264,7 +1597,7 @@ function closeLog() {
 function addAuditEntry(type, tekst) {
   auditLog.unshift({ ts: Date.now(), type, tekst });
   if (auditLog.length > 300) auditLog.splice(300);
-  syncSoon();
+  save();
 }
 function togglePresent(id) {
   const p = people.find(x=>x.id===id);
@@ -1405,9 +1738,13 @@ function confirmCommit() {
   save(); render();
   toast(kok ? `${kok.name} kookt, dienst verwerkt` : 'Dienst verwerkt (geen kok)');
 }
+const histIndexVan = (ts) => history.findIndex(x => x && x.ts === ts);
 function undoAt(index) {
   if (index < 0 || index >= history.length) return;
+  const ts = history[index].ts;
   requirePin(() => {
+    index = histIndexVan(ts);
+    if (index < 0) { toast('Deze dienst bestaat niet meer (de lijst is intussen bijgewerkt).', 3500); return; }
     const h = history[index];
     const d = h.dienstDate ? new Date(h.dienstDate+'T12:00:00') : new Date(h.ts);
     const datumLbl = d.toLocaleDateString('nl-NL',{weekday:'short',day:'numeric',month:'short'});
@@ -1437,10 +1774,10 @@ function undoAt(index) {
 function undoLast() { undoAt(0); }
 
 // --- DIENST BEWERKEN ---
-let _editIndex = -1;
+let _editIndex = -1, _editTs = null;
 function editDienst(index) {
   if (index < 0 || index >= history.length) return;
-  _editIndex = index;
+  _editIndex = index; _editTs = history[index].ts;
   const h = history[index];
   const dateVal = h.dienstDate || new Date(h.ts).toISOString().slice(0,10);
   const attendeeRows = people.map(p => {
@@ -1464,7 +1801,7 @@ function editDienst(index) {
   document.getElementById('editDienstOverlay').classList.add('show');
 }
 function updateEditKokOptions() {
-  const h = history[_editIndex];
+  const h = history[histIndexVan(_editTs)] || {};
   const checked = [...document.querySelectorAll('#editAttendees input[type=checkbox]:checked')].map(cb => cb.value);
   const sel = document.getElementById('editKok');
   if (!sel) return;
@@ -1478,6 +1815,8 @@ function updateEditKokOptions() {
 function saveEditDienst() {
   if (!geladen()) return;
   if (_editIndex < 0) return;
+  _editIndex = histIndexVan(_editTs);
+  if (_editIndex < 0) { closeEditDienst(); toast('Deze dienst bestaat niet meer (de lijst is intussen bijgewerkt).', 3500); return; }
   const h = history[_editIndex];
   const newDate = document.getElementById('editDate').value || h.dienstDate;
   const newIds = [...document.querySelectorAll('#editAttendees input[type=checkbox]:checked')].map(cb => cb.value);
@@ -1531,12 +1870,15 @@ function saveEditDienst() {
 }
 function closeEditDienst() {
   document.getElementById('editDienstOverlay').classList.remove('show');
-  _editIndex = -1;
+  _editIndex = -1; _editTs = null;
 }
 function removeHistEntry(index) {
   if (!geladen()) return;
+  const ts = history[index] ? history[index].ts : null;
   requirePin(() => {
     if (!confirm('Dit logitem verwijderen uit de geschiedenis?\n(Tellers worden niet aangepast.)')) return;
+    index = histIndexVan(ts);
+    if (index < 0) { toast('Dit item bestaat niet meer (de lijst is intussen bijgewerkt).', 3500); return; }
     const h = history[index];
     const omschr = h ? `Dienstlog ${h.dienstDate||'?'} verwijderd (kok: ${h.kokNaam||'?'}, ${h.aantal||0} aanwezigen)` : 'Logitem verwijderd';
     history[index]._deleted = true;
@@ -1615,18 +1957,22 @@ function doOpenManage() {
         <button class="mini" onclick="removePerson('${p.id}')" title="Verwijder">🗑️</button>
       </div>
     </div>`).join('') || '<div class="empty-state">Geen personen</div>';
-  const backups = JSON.parse(localStorage.getItem(STORE_KEY+'_backups')||'[]');
-  document.getElementById('backupList').innerHTML = backups.length
-    ? backups.map((b,i) => {
+  const backupRijen = (lijst, soort) => lijst.map((b,i) => {
         const d = new Date(b.ts);
         const lbl = d.toLocaleDateString('nl-NL',{weekday:'short',day:'numeric',month:'short'})
           + ' ' + d.toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'});
         return `<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--paper-line)">
           <span style="flex:1;font-size:13px">${lbl}${b.label ? ' <span style="color:var(--muted)">· ' + esc(b.label) + '</span>' : ''}</span>
-          <button class="btn ghost" style="padding:5px 10px;font-size:12px" onclick="restoreBackup(${i})">Herstel</button>
+          <button class="btn ghost" style="padding:5px 10px;font-size:12px;min-height:40px" onclick="restoreBackup(${i}, '${soort}')">Herstel</button>
         </div>`;
-      }).join('')
-    : '<div style="font-size:13px;color:var(--muted);padding:4px 0">Nog geen backups, worden aangemaakt na eerste verwerkte dienst.</div>';
+      }).join('');
+  const gewoneBackups = leesBackups(STORE_KEY + '_backups'), veiligBackups = leesBackups(SYNCBACKUP_KEY);
+  document.getElementById('backupList').innerHTML = (gewoneBackups.length
+    ? backupRijen(gewoneBackups, 'gewoon')
+    : '<div style="font-size:13px;color:var(--muted);padding:4px 0">Nog geen backups, worden aangemaakt na eerste verwerkte dienst.</div>')
+    + (veiligBackups.length
+      ? '<div style="font-size:12px;color:var(--muted);margin:12px 0 2px;font-family:Oswald;text-transform:uppercase;letter-spacing:.5px">Veiligheidskopieën van de synchronisatie</div>' + backupRijen(veiligBackups, 'sync')
+      : '');
   document.getElementById('newPinInput').value = '';
   document.getElementById('manageOverlay').classList.add('show');
 }
@@ -1711,7 +2057,7 @@ function requirePin(cb) {
   document.getElementById('pinInput').focus();
 }
 function submitPin() {
-  const stored = config.pin || '1234';
+  const stored = String(config.pin || '1234');
   if (document.getElementById('pinInput').value === stored) {
     document.getElementById('pinOverlay').classList.remove('show');
     const cb = pinCallback; pinCallback = null;
@@ -1777,9 +2123,9 @@ function toggleHype() {
   addAuditEntry('instellingen_gewijzigd', `Hype-animatie: ${config.hypeAnimatie ? 'aan' : 'uit'}`);
   saveConfig();
 }
-let _rateIndex = null;
+let _rateIndex = null, _rateTs = null;
 function rateEntry(index) {
-  _rateIndex = index;
+  _rateIndex = index; _rateTs = history[index] ? history[index].ts : null;
   const h = history[index];
   document.getElementById('scoreKokNaam').textContent = h.kokNaam || '';
   const picker = document.getElementById('scorePicker');
@@ -1792,6 +2138,9 @@ function rateEntry(index) {
 }
 function saveScore(score) {
   if (_rateIndex === null) return;
+  if (!geladen()) return;
+  _rateIndex = histIndexVan(_rateTs);
+  if (_rateIndex < 0) { closeScore(); toast('Deze dienst bestaat niet meer (de lijst is intussen bijgewerkt).', 3500); return; }
   history[_rateIndex].score = score;
   addAuditEntry('dienst_bewerkt', `Score ${score != null ? score : 'gewist'} voor ${history[_rateIndex].kokNaam} (${history[_rateIndex].dienstDate || ''})`);
   save(); render();
@@ -1800,7 +2149,7 @@ function saveScore(score) {
 }
 function closeScore() {
   document.getElementById('scoreOverlay').classList.remove('show');
-  _rateIndex = null;
+  _rateIndex = null; _rateTs = null;
 }
 function saveKazerneNaam() {
   const val = document.getElementById('kazerneNaamInput').value.trim();
@@ -1821,26 +2170,25 @@ function changePin() {
   saveConfig();
   toast('PIN opgeslagen');
 }
-// --- AUTO-BACKUP ---
-function saveBackup(label) {
-  try {
-    const backups = JSON.parse(localStorage.getItem(STORE_KEY+'_backups')||'[]');
-    backups.unshift({ ts: Date.now(), data: JSON.stringify({people, history}), label: label || '' });
-    if (backups.length > 5) backups.splice(5);
-    localStorage.setItem(STORE_KEY+'_backups', JSON.stringify(backups));
-  } catch(e) {}
-}
-function restoreBackup(index) {
-  const backups = JSON.parse(localStorage.getItem(STORE_KEY+'_backups')||'[]');
-  if (!backups[index]) return;
-  const d = new Date(backups[index].ts);
+// --- BACKUP HERSTELLEN --- (saveBackup/bewaarBackup staan bij de synchronisatie)
+function restoreBackup(index, soort) {
+  if (!geladen()) return;
+  const b = leesBackups(soort === 'sync' ? SYNCBACKUP_KEY : STORE_KEY + '_backups')[index];
+  if (!b) return;
+  const d = new Date(b.ts);
   const lbl = d.toLocaleDateString('nl-NL',{weekday:'short',day:'numeric',month:'short'})
     + ' ' + d.toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'});
-  if (!confirm(`Herstellen naar backup van ${lbl}?\nHuidige data wordt overschreven.`)) return;
-  const restored = JSON.parse(backups[index].data);
-  people = restored.people || [];
-  history = restored.history || [];
-  present.clear(); cooksThisShift = {};
+  let restored = null;
+  try { restored = rijPayload('main', JSON.parse(b.data)); } catch (e) {}
+  if (!restored) { toast('Deze backup is beschadigd en kan niet worden teruggezet.', 4000); return; }
+  if (!confirm(`Herstellen naar backup van ${lbl}?\nDe huidige lijst wordt eerst zelf als backup bewaard.`)) return;
+  if (saveBackup('Stand vóór herstellen van de backup van ' + lbl) === false) { toast('Kon geen backup maken (geheugen vol). Er is niets veranderd.', 4000); return; }
+  // De Historie wordt nooit korter (de database weigert dat): regels van na de backup blijven bewaard als 'verwijderd'
+  const tss = new Set(restored.history.map(h => h.ts));
+  const later = history.filter(h => h && !tss.has(h.ts)).map(h => Object.assign({}, h, {_deleted: true}));
+  people = restored.people;
+  history = restored.history.concat(later);
+  present.clear(); cooksThisShift = {}; selectedKokId = null;
   addAuditEntry('backup_hersteld', `Data hersteld vanuit backup van ${lbl}`);
   save(); closeManage(); render();
   toast('Hersteld naar ' + lbl);
@@ -2385,8 +2733,9 @@ if (_authed) {
   document.getElementById('accessPinInput').focus();
 }
 function submitAccess() {
+  if (!_cloudReady) { toast(_laadFout ? 'Geen verbinding: de toegangscode kan nog niet gecontroleerd worden.' : 'Even wachten: de instellingen worden nog geladen…', 3000); return; }
   const val = document.getElementById('accessPinInput').value;
-  const stored = config.toegangspin || config.pin || '1234';
+  const stored = String(config.toegangspin || config.pin || '1234');
   if (val === stored) {
     localStorage.setItem('priklijst_toegang', '1');
     document.getElementById('accessOverlay').style.display = 'none';
@@ -2397,8 +2746,8 @@ function submitAccess() {
     document.getElementById('accessPinInput').focus();
   }
 }
-updateHeader();
-render();
+try { updateHeader(); } catch (e) { console.error(e); }
+veiligRender();
 aflosInit();
 syncInit();
 </script>
