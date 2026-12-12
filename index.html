@@ -22,14 +22,22 @@
     background-image: repeating-linear-gradient(0deg, transparent, transparent 31px, var(--paper-line) 31px, var(--paper-line) 32px);
     color: var(--ink); min-height: 100vh; padding: 0 0 80px; }
   header { background: linear-gradient(180deg, var(--steel-light), var(--steel)); color: var(--paper);
-    padding: calc(env(safe-area-inset-top, 0px) + 22px) 20px 18px; border-bottom: 5px solid var(--red); position: sticky; top: 0; z-index: 50; box-shadow: 0 4px 14px rgba(0,0,0,0.25); }
-  header h1 { font-family: 'Oswald', sans-serif; font-weight: 700; font-size: 28px; letter-spacing: 2px; text-transform: uppercase; display: flex; align-items: center; gap: 12px; }
+    padding: calc(env(safe-area-inset-top, 0px) + 12px) 0 12px; border-bottom: 5px solid var(--red); position: sticky; top: 0; z-index: 50; box-shadow: 0 4px 14px rgba(0,0,0,0.25); }
+  .kop { display:flex; align-items:center; gap:10px; }
+  .kop-tekst { flex:1; min-width:0; }
+  header h1 { font-family: 'Oswald', sans-serif; font-weight: 700; font-size: 26px; line-height: 1.15; letter-spacing: 1.5px; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kop-sub { display:flex; align-items:center; gap:8px; margin-top:5px; min-width:0; }
+  .kop-sub .badge { font-size: 11px; padding: 2px 7px; }
+  .kop-slogan { font-size:12.5px; color:#b9bcc2; letter-spacing:.3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+  .kop-knoppen { display:flex; align-items:center; gap:4px; flex-shrink:0; }
+  .kop-knop { width:40px; height:40px; border-radius:50%; border:1.5px solid rgba(255,255,255,.28); background:rgba(255,255,255,.06); color:#fff; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; padding:0; font:700 17px/1 'Barlow',sans-serif; flex-shrink:0; }
+  .kop-knop:active { background:rgba(255,255,255,.16); }
   .badge { background: var(--red); color: #fff; font-size: 13px; padding: 3px 9px; border-radius: 3px; letter-spacing: 1px; white-space: nowrap; }
-  header p { font-size: 13px; color: #b9bcc2; margin-top: 4px; letter-spacing: 0.5px; }
+
 
   /* FEESTTHEMA — kerst (1–26 dec) en oud & nieuw (27 dec – 2 jan), per toestel uit te zetten */
-  .feest-knop { display:none; flex-shrink:0; background:none; border:none; font-size:22px; width:44px; height:44px; cursor:pointer; line-height:1; }
-  body.feest-kerst .feest-knop, body.feest-nieuwjaar .feest-knop, body.feest-uit .feest-knop { display:block; }
+  .feest-knop { display:none; font-size:18px; }
+  body.feest-kerst .feest-knop, body.feest-nieuwjaar .feest-knop, body.feest-uit .feest-knop { display:inline-flex; }
   body.feest-uit .feest-knop { opacity:.45; filter:grayscale(1); }
   body.feest-kerst header { background: linear-gradient(180deg, #24513a, #173527); border-bottom-color: #c1272d; }
   body.feest-nieuwjaar header { background: linear-gradient(180deg, #232a4d, #12162e); border-bottom-color: var(--gold); }
@@ -43,8 +51,9 @@
   .feest-laag i { position:absolute; top:-30px; display:block; border-radius:50%; background:#fff; box-shadow:0 0 2px rgba(0,0,0,.25); animation: feest-val linear infinite; }
   body.feest-nieuwjaar .feest-laag i { border-radius:1px; }
   @keyframes feest-val { to { transform: translate(var(--dx,20px), 110vh) rotate(var(--rot,180deg)); } }
-  #feestAftel { display:none; font-family:'Oswald',sans-serif; color: var(--gold); letter-spacing:1px; font-size:13px; }
+  #feestAftel { display:none; font-family:'Oswald',sans-serif; color: var(--gold); letter-spacing:.8px; font-size:13px; white-space:nowrap; }
   body.feest-nieuwjaar #feestAftel { display:inline; }
+  body.feest-nieuwjaar .kop-slogan { display:none; }
   @media (prefers-reduced-motion: reduce) { .feest-laag { display:none; } body.feest-kerst header::after, body.feest-nieuwjaar header::after { animation:none; } }
   .wrap { max-width: 920px; margin: 0 auto; padding: 0 16px; }
   .tabs { display: flex; margin: 18px 0 0; border-radius: 9px 9px 0 0; overflow: hidden; }
@@ -229,7 +238,7 @@
   .sync-pil.info .dot::after { content:'i'; }
   @keyframes syncpuls { 50% { opacity:.35; } }
   @media (prefers-reduced-motion: reduce) { .sync-pil.bezig .dot { animation:none; } }
-  @media (max-width:480px) { .sync-pil .lbl { display:none; } }
+  @media (max-width:480px) { .sync-pil .lbl { display:none; } .sync-pil { width:40px; height:40px; min-height:40px; min-width:40px; padding:0; border-radius:50%; border:1.5px solid rgba(255,255,255,.28); background:rgba(255,255,255,.06); } }
   .sync-banner { display:none; margin:12px 0 0; }
   .sync-banner.show { display:flex; flex-direction:column; gap:8px; }
   .sb-blok { display:flex; gap:10px; align-items:center; justify-content:space-between; flex-wrap:wrap; padding:10px 12px; border-radius:8px; background:#fdeaea; border:1px solid #f0b8b8; color:#8f1c20; font-size:14px; line-height:1.45; }
@@ -265,7 +274,7 @@
     .hide-mobile { display: none; }
     .tab { padding: 13px 2px; font-size: 13px; letter-spacing: 0.3px; }
     .cooknow .name { font-size: 28px; }
-    header h1 { font-size: 22px; }
+    header h1 { font-size: 21px; letter-spacing: 1px; }
     tbody td { padding: 8px 5px; font-size: 14px; }
     .counthint { display: none; }
   }
@@ -273,15 +282,15 @@
 </head>
 <body>
 <header>
-  <div class="wrap" style="display:flex;align-items:center;justify-content:space-between;gap:12px">
-    <div>
+  <div class="wrap kop">
+    <div class="kop-tekst">
       <h1 id="headerTitle">Priklijst.</h1>
-      <p style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:5px"><span class="badge">WIE KOOKT?</span><span style="color:#b9bcc2;font-size:13px;letter-spacing:0.5px">Wie het meest aanwezig is kookt!</span><span id="feestAftel"></span></p>
+      <div class="kop-sub"><span class="badge">WIE KOOKT?</span><span class="kop-slogan">Meest aanwezig kookt!</span><span id="feestAftel"></span></div>
     </div>
-    <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
-      <button class="feest-knop" id="feestKnop" onclick="feestWissel()" aria-label="Feestversiering aan/uit"></button>
+    <div class="kop-knoppen">
+      <button class="kop-knop feest-knop" id="feestKnop" onclick="feestWissel()" aria-label="Feestversiering aan/uit"></button>
       <button class="sync-pil bezig" id="syncPil" onclick="syncKlik()" aria-label="Opslagstatus"><span class="dot"></span><span class="lbl">Laden…</span></button>
-      <button onclick="openHelp()" aria-label="Uitleg" style="flex-shrink:0;background:none;border:2px solid rgba(255,255,255,0.4);color:#fff;border-radius:50%;width:36px;height:36px;font-size:18px;font-weight:700;cursor:pointer;line-height:1">?</button>
+      <button class="kop-knop" onclick="openHelp()" aria-label="Uitleg">?</button>
     </div>
   </div>
 </header>
