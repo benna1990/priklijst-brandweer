@@ -40,7 +40,8 @@
   body.feest-kerst .badge { background:#c1272d; box-shadow: 0 0 0 2px #fff inset; }
   body.feest-nieuwjaar .badge { background: var(--gold); color:#12162e; }
   .feest-laag { position:fixed; inset:0; pointer-events:none; z-index:40; overflow:hidden; }
-  .feest-laag i { position:absolute; top:-30px; font-style:normal; color:#fff; text-shadow:0 0 3px rgba(0,0,0,.35); animation: feest-val linear infinite; }
+  .feest-laag i { position:absolute; top:-30px; display:block; border-radius:50%; background:#fff; box-shadow:0 0 2px rgba(0,0,0,.25); animation: feest-val linear infinite; }
+  body.feest-nieuwjaar .feest-laag i { border-radius:1px; }
   @keyframes feest-val { to { transform: translate(var(--dx,20px), 110vh) rotate(var(--rot,180deg)); } }
   #feestAftel { display:none; font-family:'Oswald',sans-serif; color: var(--gold); letter-spacing:1px; font-size:13px; }
   body.feest-nieuwjaar #feestAftel { display:inline; }
@@ -2789,14 +2790,13 @@ function feestToepassen() {
   b.classList.add('feest-' + soort);
   // vallende sneeuw / confetti (licht: 18 stukjes, alleen CSS-animatie)
   const laag = document.createElement('div'); laag.id = 'feestLaag'; laag.className = 'feest-laag'; laag.setAttribute('aria-hidden', 'true');
-  const tekens = soort === 'kerst' ? ['❄', '❅', '❆', '•'] : ['✦', '★', '•', '✧'];
   const kleuren = soort === 'kerst' ? ['#fff'] : ['#e6a817', '#ff5d73', '#4da3ff', '#3fbf6a', '#fff'];
   for (let i = 0; i < 18; i++) {
     const el = document.createElement('i');
-    el.textContent = tekens[i % tekens.length];
+    const maat = soort === 'kerst' ? 3 + Math.random() * 4 : 4 + Math.random() * 3;
     el.style.left = (Math.random() * 100) + 'vw';
-    el.style.fontSize = (10 + Math.random() * 12) + 'px';
-    el.style.color = kleuren[i % kleuren.length];
+    el.style.width = maat + 'px'; el.style.height = (soort === 'kerst' ? maat : maat * 1.8) + 'px';
+    el.style.background = kleuren[i % kleuren.length];
     el.style.opacity = (0.5 + Math.random() * 0.5).toFixed(2);
     el.style.animationDuration = (9 + Math.random() * 10) + 's';
     el.style.animationDelay = (-Math.random() * 18) + 's';
