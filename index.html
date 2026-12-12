@@ -55,6 +55,12 @@
   body.feest-nieuwjaar #feestAftel { display:inline; }
   body.feest-nieuwjaar .kop-slogan { display:none; }
   @media (prefers-reduced-motion: reduce) { .feest-laag { display:none; } body.feest-kerst header::after, body.feest-nieuwjaar header::after { animation:none; } }
+  .gisteren-melding { margin:0 0 14px; padding:12px 14px; border-radius:8px; background:#fff6dc; border:1.5px solid #f0d98a; color:#5c4800; font-size:14.5px; line-height:1.45; }
+  .gisteren-melding b { color:#3d3000; }
+  .gisteren-melding .gm-knoppen { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  .gisteren-melding button { min-height:40px; padding:0 14px; border-radius:6px; font-family:'Oswald',sans-serif; font-size:14px; letter-spacing:.5px; cursor:pointer; border:1.5px solid #c9a93a; background:#fff; color:#5c4800; }
+  .gisteren-melding button.hoofd { background:var(--gold); border-color:var(--gold); color:#1a1a1a; font-weight:600; }
+  .invoer-datum { display:inline-block; margin-left:6px; padding:2px 8px; border-radius:4px; background:var(--gold); color:#1a1a1a; font-size:12px; font-family:'Oswald',sans-serif; letter-spacing:.5px; }
   .wrap { max-width: 920px; margin: 0 auto; padding: 0 16px; }
   .tabs { display: flex; margin: 18px 0 0; border-radius: 9px 9px 0 0; overflow: hidden; }
   .tab { flex: 1; padding: 13px; text-align: center; cursor: pointer; font-family: 'Oswald', sans-serif; text-transform: uppercase;
@@ -317,6 +323,7 @@
     <button class="tab" id="tabAflos" onclick="setMode(&#39;aflos&#39;)">Afloslijst</button>
   </div>
   <div class="panel" id="panelDienst">
+    <div id="gisterenMelding" class="gisteren-melding" role="status" style="display:none"></div>
     <div class="dienst-head">
       <span class="t">Wie is er in dienst?</span>
       <span class="count" id="dienstCount">0 aanwezig</span>
@@ -704,7 +711,7 @@
 <div class="toast" id="toast"></div>
 <script>
 const STORE_KEY = 'priklijst_brandweer_v3';
-const CONFIG_DEFAULTS = {kazerneNaam:'Priklijst',pin:'1234',toegangspin:'',toegangsHint:'',dienstGrootte:8,dienstWaarschuwing:true,beoordelingActief:false,hypeAnimatie:true};
+const CONFIG_DEFAULTS = {kazerneNaam:'Priklijst',pin:'1234',toegangspin:'',toegangsHint:'',dienstGrootte:8,dienstWaarschuwing:true,beoordelingActief:false,hypeAnimatie:true,geenDienstDagen:''};
 const SUPABASE_URL = 'https://hhylodhsbfdhlfdqlxjp.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhoeWxvZGhzYmZkaGxmZHFseGpwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA4NzY3ODEsImV4cCI6MjA5NjQ1Mjc4MX0.ROZLXAHyzw1z_MDHHCuW589ebgSRF8z0vYxxUMIlNkQ';
 // Namen staan uitsluitend in Supabase — niet in broncode (AVG)
@@ -1448,6 +1455,7 @@ function setMode(m) {
 }
 function defaultCooks(p) { return !p.bevelvoerder; }
 function render() {
+  try { toonGisterenMelding(); } catch (e) { console.error(e); }
   if (mode === 'dienst') renderDienst();
   else if (mode === 'rang') renderRang();
   else if (mode === 'aflos') renderAflos();
@@ -1693,7 +1701,7 @@ function startConfirm() {
       <span class="pn">${esc(p.name)}</span>
       <span class="ps">${p.counter} pt. · ${p.cooked}× gekookt</span>
     </div>`).join('') || '<div style="padding:14px;color:var(--muted)">Geen kandidaten — iedereen staat op "kookt niet".</div>';
-  document.getElementById('confDate').value = localDateStr();
+  document.getElementById('confDate').value = _invoerDatum || localDateStr();
   document.getElementById('confirmOverlay').classList.add('show');
 
   if (config.hypeAnimatie !== false && elig.length > 1 && top) {
@@ -1762,7 +1770,7 @@ function confirmCommit() {
     handmatig: kok ? (kok.id !== autoTop) : false
   });
   closeConfirm();
-  present.clear(); cooksThisShift = {}; selectedKokId = null;
+  present.clear(); cooksThisShift = {}; selectedKokId = null; _invoerDatum = null;
   addAuditEntry('dienst_toegevoegd', `Dienst ${dienstDate} verwerkt — ${kok ? kok.name + ' kookt' : 'geen kok'} voor ${aanwezigen.length} aanwezigen`);
   saveBackup();
   save(); render();
@@ -2775,6 +2783,62 @@ function submitAccess() {
     document.getElementById('accessPinInput').value = '';
     document.getElementById('accessPinInput').focus();
   }
+}
+
+
+// ── NIEUWE VERSIE OPHALEN ── iPhones houden de app soms lang vast; bij openen kijken we of er een nieuwere versie is
+const APP_VERSIE = '2026-12-12d';
+async function checkNieuweVersie() {
+  try {
+    if (typeof heeftOnverzonden === 'function' && heeftOnverzonden()) return;
+    const r = await fetch(location.pathname + '?versie=' + Date.now(), {cache: 'no-store'});
+    if (!r.ok) return;
+    const m = (await r.text()).match(/const APP_VERSIE = '([^']+)'/);
+    if (!m || m[1] === APP_VERSIE) return;
+    let al = null; try { al = sessionStorage.getItem('priklijst_herladen'); } catch (e) {}
+    if (al === m[1]) return; // niet blijven herladen
+    try { sessionStorage.setItem('priklijst_herladen', m[1]); } catch (e) {}
+    location.reload();
+  } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkNieuweVersie(); });
+setTimeout(checkNieuweVersie, 3000);
+
+// ── MELDING: gisteren geen dienst ingevuld ──
+let _invoerDatum = null;
+function gisterenStr() { const d = new Date(); d.setDate(d.getDate() - 1); return localDateStr(d); }
+function geenDienstDagen() { return String(config.geenDienstDagen || '').split(',').filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x)); }
+function heeftDienstOp(datum) { return history.some(h => h && !h._deleted && (!h.type || h.type === 'dienst') && h.dienstDate === datum); }
+function toonGisterenMelding() {
+  const el = document.getElementById('gisterenMelding'); if (!el) return;
+  const g = gisterenStr();
+  // alleen als de lijst in gebruik is (dienst in de afgelopen 7 dagen) en het nog niet is afgehandeld
+  const weekGeleden = (() => { const d = new Date(); d.setDate(d.getDate() - 8); return localDateStr(d); })();
+  const inGebruik = history.some(h => h && !h._deleted && h.dienstDate && h.dienstDate >= weekGeleden && h.dienstDate < g);
+  const toon = _cloudReady && mode === 'dienst' && inGebruik && !heeftDienstOp(g) && !geenDienstDagen().includes(g);
+  if (!toon) { if (el.style.display !== 'none') { el.style.display = 'none'; el.innerHTML = ''; } if (_invoerDatum && heeftDienstOp(_invoerDatum)) _invoerDatum = null; return; }
+  const dag = new Date(g + 'T12:00:00').toLocaleDateString('nl-NL', {weekday: 'long', day: 'numeric', month: 'long'});
+  const html = _invoerDatum === g
+    ? `<b>Dienst van gisteren (${dag}) invoeren:</b> vink hieronder aan wie er waren en druk op <b>Bepaal kok</b>. Kies daar wie er echt gekookt heeft.<div class="gm-knoppen"><button onclick="gisterenAnnuleer()">Annuleren</button></div>`
+    : `<b>Gisteren (${dag}) is geen kok ingevuld.</b> Klopt dat? Vraag na wie er kookte en voer de dienst alsnog in.<div class="gm-knoppen"><button class="hoofd" onclick="gisterenInvoeren()">Dienst van gisteren invoeren</button><button onclick="gisterenGeenDienst()">Klopt, geen dienst</button></div>`;
+  if (el.innerHTML !== html) el.innerHTML = html;
+  el.style.display = '';
+}
+function gisterenInvoeren() {
+  _invoerDatum = gisterenStr();
+  present.clear(); cooksThisShift = {}; selectedKokId = null;
+  render();
+  toast('Vink aan wie er gisteren waren');
+}
+function gisterenAnnuleer() { _invoerDatum = null; render(); }
+function gisterenGeenDienst() {
+  if (!geladen()) return;
+  const g = gisterenStr();
+  const dagen = geenDienstDagen().filter(x => x !== g).concat([g]).slice(-20);
+  config.geenDienstDagen = dagen.join(',');
+  addAuditEntry('dienst_bewerkt', `Geen dienst op ${g} (bevestigd)`);
+  save(); render();
+  toast('Genoteerd: gisteren geen dienst');
 }
 
 // ── FEESTTHEMA ── kerst 1–26 dec, oud & nieuw 27 dec – 2 jan; per toestel uit te zetten (geen sync nodig)
