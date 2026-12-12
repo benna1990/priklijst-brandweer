@@ -22,15 +22,15 @@
     background-image: repeating-linear-gradient(0deg, transparent, transparent 31px, var(--paper-line) 31px, var(--paper-line) 32px);
     color: var(--ink); min-height: 100vh; padding: 0 0 80px; }
   header { background: linear-gradient(180deg, var(--steel-light), var(--steel)); color: var(--paper);
-    padding: calc(env(safe-area-inset-top, 0px) + 12px) 0 12px; border-bottom: 5px solid var(--red); position: sticky; top: 0; z-index: 50; box-shadow: 0 4px 14px rgba(0,0,0,0.25); }
+    padding: calc(env(safe-area-inset-top, 0px) + 16px) 0 15px; border-bottom: 5px solid var(--red); position: sticky; top: 0; z-index: 50; box-shadow: 0 4px 14px rgba(0,0,0,0.25); }
   .kop { display:flex; align-items:center; gap:10px; }
   .kop-tekst { flex:1; min-width:0; }
   header h1 { font-family: 'Oswald', sans-serif; font-weight: 700; font-size: 26px; line-height: 1.15; letter-spacing: 1.5px; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .kop-sub { display:flex; align-items:center; gap:8px; margin-top:5px; min-width:0; }
-  .kop-sub .badge { font-size: 11px; padding: 2px 7px; }
-  .kop-slogan { font-size:12.5px; color:#b9bcc2; letter-spacing:.3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+  .kop-sub { display:flex; align-items:center; gap:8px; margin-top:7px; min-width:0; }
+  .kop-sub .badge { font-size: 12px; padding: 2px 8px; }
+  .kop-slogan { font-size:13.5px; color:#b9bcc2; letter-spacing:.3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
   .kop-knoppen { display:flex; align-items:center; gap:4px; flex-shrink:0; }
-  .kop-knop { width:40px; height:40px; border-radius:50%; border:1.5px solid rgba(255,255,255,.28); background:rgba(255,255,255,.06); color:#fff; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; padding:0; font:700 17px/1 'Barlow',sans-serif; flex-shrink:0; }
+  .kop-knop { width:44px; height:44px; border-radius:50%; border:1.5px solid rgba(255,255,255,.28); background:rgba(255,255,255,.06); color:#fff; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; padding:0; font:700 17px/1 'Barlow',sans-serif; flex-shrink:0; }
   .kop-knop:active { background:rgba(255,255,255,.16); }
   .badge { background: var(--red); color: #fff; font-size: 13px; padding: 3px 9px; border-radius: 3px; letter-spacing: 1px; white-space: nowrap; }
 
@@ -49,6 +49,7 @@
   body.feest-nieuwjaar .badge { background: var(--gold); color:#12162e; }
   .feest-laag { position:fixed; inset:0; pointer-events:none; z-index:40; overflow:hidden; }
   .feest-laag i { position:absolute; top:-30px; display:block; border-radius:50%; background:#fff; box-shadow:0 0 2px rgba(0,0,0,.25); animation: feest-val linear infinite; }
+  body.feest-kerst .feest-laag i { background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-12 -12 24 24'%3E%3Cg stroke='%237fb2dc' stroke-width='1.6' stroke-linecap='round' fill='none'%3E%3Cg id='a'%3E%3Cpath d='M0-10.5V10.5M0-6.5l-2.6-2.6M0-6.5l2.6-2.6M0 6.5l-2.6 2.6M0 6.5l2.6 2.6'/%3E%3C/g%3E%3Cuse href='%23a' transform='rotate(60)'/%3E%3Cuse href='%23a' transform='rotate(120)'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat !important; border-radius:0; box-shadow:none; filter: drop-shadow(0 0 1.5px #fff); }
   body.feest-nieuwjaar .feest-laag i { border-radius:1px; }
   @keyframes feest-val { to { transform: translate(var(--dx,20px), 110vh) rotate(var(--rot,180deg)); } }
   #feestAftel { display:none; font-family:'Oswald',sans-serif; color: var(--gold); letter-spacing:.8px; font-size:13px; white-space:nowrap; }
@@ -244,7 +245,7 @@
   .sync-pil.info .dot::after { content:'i'; }
   @keyframes syncpuls { 50% { opacity:.35; } }
   @media (prefers-reduced-motion: reduce) { .sync-pil.bezig .dot { animation:none; } }
-  @media (max-width:480px) { .sync-pil .lbl { display:none; } .sync-pil { width:40px; height:40px; min-height:40px; min-width:40px; padding:0; border-radius:50%; border:1.5px solid rgba(255,255,255,.28); background:rgba(255,255,255,.06); } }
+  @media (max-width:480px) { .sync-pil .lbl { display:none; } .sync-pil { width:44px; height:44px; min-height:44px; min-width:44px; padding:0; border-radius:50%; border:1.5px solid rgba(255,255,255,.28); background:rgba(255,255,255,.06); } }
   .sync-banner { display:none; margin:12px 0 0; }
   .sync-banner.show { display:flex; flex-direction:column; gap:8px; }
   .sb-blok { display:flex; gap:10px; align-items:center; justify-content:space-between; flex-wrap:wrap; padding:10px 12px; border-radius:8px; background:#fdeaea; border:1px solid #f0b8b8; color:#8f1c20; font-size:14px; line-height:1.45; }
@@ -280,7 +281,7 @@
     .hide-mobile { display: none; }
     .tab { padding: 13px 2px; font-size: 13px; letter-spacing: 0.3px; }
     .cooknow .name { font-size: 28px; }
-    header h1 { font-size: 21px; letter-spacing: 1px; }
+    header h1 { font-size: 24px; letter-spacing: 1.2px; }
     tbody td { padding: 8px 5px; font-size: 14px; }
     .counthint { display: none; }
   }
@@ -2787,7 +2788,7 @@ function submitAccess() {
 
 
 // ── NIEUWE VERSIE OPHALEN ── iPhones houden de app soms lang vast; bij openen kijken we of er een nieuwere versie is
-const APP_VERSIE = '2026-12-12d';
+const APP_VERSIE = '2026-12-12e';
 async function checkNieuweVersie() {
   try {
     if (typeof heeftOnverzonden === 'function' && heeftOnverzonden()) return;
@@ -2866,7 +2867,7 @@ function feestToepassen() {
   const kleuren = soort === 'kerst' ? ['#fff'] : ['#e6a817', '#ff5d73', '#4da3ff', '#3fbf6a', '#fff'];
   for (let i = 0; i < 18; i++) {
     const el = document.createElement('i');
-    const maat = soort === 'kerst' ? 3 + Math.random() * 4 : 4 + Math.random() * 3;
+    const maat = soort === 'kerst' ? 12 + Math.random() * 12 : 4 + Math.random() * 3;
     el.style.left = (Math.random() * 100) + 'vw';
     el.style.width = maat + 'px'; el.style.height = (soort === 'kerst' ? maat : maat * 1.8) + 'px';
     el.style.background = kleuren[i % kleuren.length];
